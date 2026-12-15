@@ -1,13 +1,17 @@
 import { Router, Request, Response } from "express";
 import fs from "fs";
+import path from "path";
 import Game from "../models/Game";
 import User from "../models/User";
 import Category from "../models/Category";
 import Submission from "../models/Submission";
+import GameIssue from "../models/GameIssue";
 import { protect, adminOnly } from "../middleware/auth";
 import { asyncHandler } from "../middleware/asyncHandler";
-import { extractGameZip } from "../utils/gameZip";
-import { receiveImage, receiveZip, publicGameUrl } from "../utils/uploads";
+import { extractGameZip, GAMES_DIR } from "../utils/gameZip";
+import { publishBuild, removeBuild } from "../utils/storage";
+import { runBuildChecks } from "../utils/buildCheck";
+import { receiveImage, receiveVideo, receiveZip, publicGameUrl } from "../utils/uploads";
 
 const router = Router();
 
@@ -19,12 +23,26 @@ router.post("/upload", asyncHandler(async (req: Request, res: Response): Promise
   res.status(201).json({ url: await receiveImage(req, res) });
 }));
 
-// POST /api/admin/upload-game — accepts a single "game" ZIP, extracts it, returns the index.html URL
+// POST /api/admin/upload-video — accepts a single "video" file (preview trailer), returns its public URL
+router.post("/upload-video", asyncHandler(async (req: Request, res: Response): Promise<void> => {
+  res.status(201).json({ url: await receiveVideo(req, res) });
+}));
+
+// POST /api/admin/upload-game[?force=1] — accepts a single "game" ZIP, extracts it and runs the
+// same automated build checks as developer uploads. A build with failed checks is discarded
+// (422 with the report) unless the admin re-uploads it with ?force=1.
 router.post("/upload-game", asyncHandler(async (req: Request, res: Response): Promise<void> => {
   const file = await receiveZip(req, res);
   try {
     const { folder, entry } = await extractGameZip(file.path);
-    res.status(201).json({ url: publicGameUrl(req, folder, entry) });
+    const { checks, checkStatus } = await runBuildChecks(path.join(GAMES_DIR, folder), entry);
+    if (checkStatus === "fail" && req.query.force !== "1") {
+      await removeBuild(folder);
+      res.status(422).json({ message: "The build failed automated checks", checks, checkStatus });
+      return;
+    }
+    await publishBuild(folder, entry); // uploads to R2 when STORAGE_DRIVER=r2
+    res.status(201).json({ url: publicGameUrl(req, folder, entry), checks, checkStatus });
   } finally {
     fs.promises.rm(file.path, { force: true }).catch(() => {});
   }
@@ -59,7 +77,9 @@ router.get("/stats", asyncHandler(async (_req: Request, res: Response): Promise<
       .populate("developer", "username studioName"),
     Submission.aggregate([{ $group: { _id: "$status", n: { $sum: 1 } } }]),
   ]);
+  const openIssues = await GameIssue.countDocuments({ resolved: false });
   res.json({
+    openIssues,
     totalGames,
     totalUsers,
     totalCategories,
@@ -138,6 +158,49 @@ router.get("/users", asyncHandler(async (req: Request, res: Response): Promise<v
   ]);
 
   res.json({ data, total, page, limit, totalPages: Math.max(1, Math.ceil(total / limit)) });
+}));
+
+// GET /api/admin/issues?status=open|resolved&source=auto|player&page=&limit=
+// Problems with live games: automatic error reports and player reports.
+router.get("/issues", asyncHandler(async (req: Request, res: Response): Promise<void> => {
+  const page = Math.max(1, Number(req.query.page) || 1);
+  const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 20));
+  const filter: Record<string, unknown> = { resolved: req.query.status === "resolved" };
+  if (req.query.source === "auto" || req.query.source === "player") filter.source = req.query.source;
+
+  const [data, total, open] = await Promise.all([
+    GameIssue.find(filter)
+      .sort({ lastSeen: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit)
+      .populate("game", "title slug thumbnail embedUrl"),
+    GameIssue.countDocuments(filter),
+    GameIssue.countDocuments({ resolved: false }),
+  ]);
+  res.json({ data, total, page, limit, totalPages: Math.max(1, Math.ceil(total / limit)), open });
+}));
+
+// PATCH /api/admin/issues/:id  { resolved: boolean }
+router.patch("/issues/:id", asyncHandler(async (req: Request, res: Response): Promise<void> => {
+  const resolved = req.body.resolved === true;
+  const issue = await GameIssue.findById(req.params.id);
+  if (!issue) { res.status(404).json({ message: "Issue not found" }); return; }
+  if (!resolved) {
+    // Reopening: merge into an open issue for the same problem if one appeared since
+    const open = await GameIssue.findOne({ game: issue.game, source: issue.source, kind: issue.kind, message: issue.message, resolved: false });
+    if (open) {
+      open.count += issue.count;
+      open.firstSeen = issue.firstSeen < open.firstSeen ? issue.firstSeen : open.firstSeen;
+      await open.save();
+      await issue.deleteOne();
+      res.json(open);
+      return;
+    }
+  }
+  issue.resolved = resolved;
+  issue.resolvedAt = resolved ? new Date() : undefined;
+  await issue.save();
+  res.json(issue);
 }));
 
 // PATCH /api/admin/users/:id/role

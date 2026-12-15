@@ -1,9 +1,17 @@
 import {
   Game, User, AuthResponse, AdminStats, Paginated, Category,
   Submission, SubmissionPage, DeveloperOptions, QaRun,
+  GameIssuePage, GameIssue, AdminGameUpload,
 } from "@/types";
 
 const BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+
+/** An API error that keeps the response body, for endpoints that return details with an error. */
+export class ApiError extends Error {
+  constructor(message: string, public status: number, public data: unknown) {
+    super(message);
+  }
+}
 
 function getToken(): string | null {
   if (typeof window === "undefined") return null;
@@ -103,6 +111,10 @@ export const api = {
   removeFavorite: (gameId: string) =>
     request<{ message: string }>(`/api/users/favorites/${gameId}`, { method: "DELETE" }),
 
+  /** Reports a problem with a live game. Works without logging in. */
+  reportGameIssue: (gameId: string, body: { source: "auto" | "player"; kind: string; message?: string; details?: string }) =>
+    request<{ message: string }>(`/api/games/${gameId}/issues`, { method: "POST", body: JSON.stringify(body) }),
+
   recordPlay: (gameId: string) =>
     request<{ message: string }>(`/api/users/history/${gameId}`, { method: "POST" }),
 
@@ -157,8 +169,25 @@ export const api = {
     return res.json();
   },
 
-  uploadGameZip: (file: File, onProgress?: (percent: number) => void) =>
-    uploadWithProgress<{ url: string }>("/api/admin/upload-game", "game", file, onProgress),
+  uploadVideo: (file: File, onProgress?: (percent: number) => void) =>
+    uploadWithProgress<{ url: string }>("/api/admin/upload-video", "video", file, onProgress),
+
+  /** Uploads a game ZIP and runs the build checks. Rejects with ApiError (status 422,
+   *  data: AdminGameUpload without url) when checks fail; pass force to keep it anyway. */
+  uploadGameZip: (file: File, onProgress?: (percent: number) => void, force = false) =>
+    uploadWithProgress<AdminGameUpload>(`/api/admin/upload-game${force ? "?force=1" : ""}`, "game", file, onProgress),
+
+  getAdminIssues: (params: { status?: "open" | "resolved"; source?: string; page?: number; limit?: number }) => {
+    const qs = new URLSearchParams();
+    qs.set("status", params.status ?? "open");
+    if (params.source) qs.set("source", params.source);
+    qs.set("page", String(params.page ?? 1));
+    qs.set("limit", String(params.limit ?? 20));
+    return request<GameIssuePage>(`/api/admin/issues?${qs.toString()}`);
+  },
+
+  setIssueResolved: (id: string, resolved: boolean) =>
+    request<GameIssue>(`/api/admin/issues/${id}`, { method: "PATCH", body: JSON.stringify({ resolved }) }),
 
   // ── Developer portal ──────────────────────────────────────────────
   developerOptions: () => request<DeveloperOptions>("/api/developer/options"),
@@ -238,7 +267,7 @@ function uploadWithProgress<T>(
       let body: unknown = {};
       try { body = JSON.parse(xhr.responseText); } catch { /* non-JSON response */ }
       if (xhr.status >= 200 && xhr.status < 300) resolve(body as T);
-      else reject(new Error((body as { message?: string }).message ?? `Upload failed (${xhr.status})`));
+      else reject(new ApiError((body as { message?: string }).message ?? `Upload failed (${xhr.status})`, xhr.status, body));
     };
     xhr.onerror = () => reject(new Error("Network error during upload"));
     xhr.send(formData);

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import FacetBackground from "@/components/FacetBackground";
 
 // Each wrapper div is moved by JS (scroll parallax).
 // The inner blob div has a CSS drift animation — they don't conflict.
@@ -52,8 +53,8 @@ export default function AnimatedBackground() {
         overflow: "hidden", pointerEvents: "none",
       }}
     >
-      {/* ── Animated gradient base ── */}
-      <div className="bg-anim-base" />
+      {/* ── Faceted low-poly base (peach/orange shapes) ── */}
+      <FacetBackground />
 
       {/* ── Blob 1 — top-left, soft peach ── */}
       <div ref={w1} className="blob-wrap" style={{ top: -240, left: -180 }}>

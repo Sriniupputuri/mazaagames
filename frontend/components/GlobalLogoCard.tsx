@@ -3,7 +3,8 @@
 import { usePathname } from "next/navigation";
 import LogoCard from "./LogoCard";
 
-const NO_LOGO_CARD_PAGES = ["/privacy", "/terms", "/about", "/blog", "/developers", "/careers", "/login", "/profile"];
+// /bubbles shows the brand inside its counter bubble instead
+const NO_LOGO_CARD_PAGES = ["/bubbles", "/privacy", "/terms", "/about", "/blog", "/developers", "/careers", "/login", "/profile"];
 
 export default function GlobalLogoCard() {
   const pathname = usePathname();

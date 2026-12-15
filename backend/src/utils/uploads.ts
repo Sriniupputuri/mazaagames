@@ -1,14 +1,23 @@
+import fs from "fs";
 import os from "os";
 import path from "path";
 import crypto from "crypto";
 import multer from "multer";
 import { Request, Response } from "express";
 import { UPLOADS_DIR } from "./gameZip";
+import { publishMedia, gameUrl } from "./storage";
 
 export class UploadError extends Error {}
 
 const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 export const MAX_ZIP_BYTES = 300 * 1024 * 1024;
+const VIDEO_TYPES: Record<string, string> = {
+  "video/mp4": ".mp4",
+  "video/webm": ".webm",
+  "video/ogg": ".ogv",
+  "video/quicktime": ".mov",
+};
+export const MAX_VIDEO_BYTES = 100 * 1024 * 1024;
 
 const imageUpload = multer({
   storage: multer.diskStorage({
@@ -21,6 +30,27 @@ const imageUpload = multer({
   fileFilter: (_req, file, cb) => {
     if (!ALLOWED_IMAGE_TYPES.includes(file.mimetype)) {
       cb(new UploadError("Only JPEG, PNG, WEBP or GIF images are allowed"));
+      return;
+    }
+    cb(null, true);
+  },
+});
+
+// Preview videos (trailers) are stored next to the images, under uploads/videos.
+const VIDEOS_DIR = path.join(UPLOADS_DIR, "videos");
+fs.mkdirSync(VIDEOS_DIR, { recursive: true });
+
+const videoUpload = multer({
+  storage: multer.diskStorage({
+    destination: VIDEOS_DIR,
+    filename: (_req, file, cb) => {
+      cb(null, `${crypto.randomUUID()}${VIDEO_TYPES[file.mimetype] ?? ".mp4"}`);
+    },
+  }),
+  limits: { fileSize: MAX_VIDEO_BYTES },
+  fileFilter: (_req, file, cb) => {
+    if (!VIDEO_TYPES[file.mimetype]) {
+      cb(new UploadError("Only MP4, WEBM, OGG or MOV videos are allowed"));
       return;
     }
     cb(null, true);
@@ -55,10 +85,18 @@ function run(mw: ReturnType<multer.Multer["single"]>, req: Request, res: Respons
   });
 }
 
-/** Receives the "image" field and returns its public URL. */
+const apiOrigin = (req: Request) => `${req.protocol}://${req.get("host")}`;
+
+/** Receives the "image" field and returns its public URL (on the media CDN when STORAGE_DRIVER=r2). */
 export async function receiveImage(req: Request, res: Response): Promise<string> {
   const file = await run(imageUpload.single("image"), req, res, "image file", "5 MB");
-  return `${req.protocol}://${req.get("host")}/uploads/${file.filename}`;
+  return publishMedia(apiOrigin(req), file.path);
+}
+
+/** Receives the "video" field (a preview trailer) and returns its public URL. */
+export async function receiveVideo(req: Request, res: Response): Promise<string> {
+  const file = await run(videoUpload.single("video"), req, res, "video file", "100 MB");
+  return publishMedia(apiOrigin(req), file.path);
 }
 
 /** Receives the "game" ZIP field into a temp file. */
@@ -67,6 +105,5 @@ export function receiveZip(req: Request, res: Response): Promise<Express.Multer.
 }
 
 export function publicGameUrl(req: Request, folder: string, entry: string): string {
-  const encodedEntry = entry.split("/").map(encodeURIComponent).join("/");
-  return `${req.protocol}://${req.get("host")}/uploads/games/${folder}/${encodedEntry}`;
+  return gameUrl(apiOrigin(req), folder, entry);
 }

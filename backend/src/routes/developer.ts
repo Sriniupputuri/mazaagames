@@ -7,6 +7,7 @@ import Submission, {
 import { protect, developerOnly } from "../middleware/auth";
 import { asyncHandler } from "../middleware/asyncHandler";
 import { extractGameZip, GAMES_DIR } from "../utils/gameZip";
+import { publishBuild, withBuildDir } from "../utils/storage";
 import { runBuildChecks } from "../utils/buildCheck";
 import { receiveImage, receiveZip, publicGameUrl } from "../utils/uploads";
 import {
@@ -168,6 +169,7 @@ router.post("/submissions/:id/build", asyncHandler(async (req: Request, res: Res
   try {
     const { folder, entry } = await extractGameZip(file.path);
     const report = await runBuildChecks(path.join(GAMES_DIR, folder), entry);
+    await publishBuild(folder, entry); // uploads to R2 when STORAGE_DRIVER=r2
     const previousUrl = sub.build?.url;
     sub.build = {
       folder, entry,
@@ -191,7 +193,8 @@ router.post("/submissions/:id/recheck", asyncHandler(async (req: Request, res: R
   const sub = await loadOwn(req, res);
   if (!sub) return;
   if (!sub.build) { res.status(400).json({ message: "Upload a build first" }); return; }
-  const report = await runBuildChecks(path.join(GAMES_DIR, sub.build.folder), sub.build.entry);
+  const { entry } = sub.build;
+  const report = await withBuildDir(sub.build.folder, (dir) => runBuildChecks(dir, entry));
   Object.assign(sub.build, report);
   sub.markModified("build");
   await sub.save();

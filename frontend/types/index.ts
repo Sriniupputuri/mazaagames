@@ -56,6 +56,7 @@ export interface AdminStats {
   totalCategories: number;
   totalPlays: number;
   pendingSubmissions?: number;
+  openIssues?: number;
   totalLikes?: number;
   totalDevelopers?: number;
   newUsers7d?: number;
@@ -217,4 +218,40 @@ export interface DeveloperOptions {
 
 export interface SubmissionPage extends Paginated<Submission> {
   counts: Partial<Record<SubmissionStatus, number>>;
+}
+
+// ── Problems with live games ─────────────────────────────────────────
+export const PLAYER_REPORT_REASONS = [
+  "Game doesn't load",
+  "Black or blank screen",
+  "Crashes or freezes",
+  "Controls don't work",
+  "Sound problems",
+  "Inappropriate content",
+  "Other",
+] as const;
+
+export interface GameIssue {
+  _id: string;
+  game: { _id: string; title: string; slug: string; thumbnail: string; embedUrl: string } | null;
+  source: "auto" | "player";
+  kind: string;
+  message: string;
+  count: number;
+  samples: { text: string; at: string }[];
+  firstSeen: string;
+  lastSeen: string;
+  resolved: boolean;
+  resolvedAt?: string;
+}
+
+export interface GameIssuePage extends Paginated<GameIssue> {
+  open: number;
+}
+
+/** Result of the automated build check on an admin game upload. */
+export interface AdminGameUpload {
+  url: string;
+  checks: CheckItem[];
+  checkStatus: "pass" | "warn" | "fail";
 }

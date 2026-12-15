@@ -169,6 +169,17 @@ export default function AdminDashboard() {
               <span className="px-2 py-0.5 rounded-full text-[11px] font-extrabold text-white" style={{ background: "#f97316" }}>{pending}</span>
             )}
           </Link>
+          {(stats?.openIssues ?? 0) > 0 && (
+            <Link
+              href="/admin/issues"
+              className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold"
+              style={{ background: "rgba(255,255,255,0.9)", color: "#1a0900", border: "1px solid rgba(26,9,0,0.1)" }}
+            >
+              <Icon icon="fluent-emoji:warning" width={18} height={18} />
+              Game issues
+              <span className="px-2 py-0.5 rounded-full text-[11px] font-extrabold text-white" style={{ background: "#dc2626" }}>{stats!.openIssues}</span>
+            </Link>
+          )}
           <Link
             href="/admin/games"
             className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold text-white"

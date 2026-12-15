@@ -4,7 +4,7 @@ import { IUser } from "../models/User";
 import {
   ISubmission, IQaReport, ICheckItem, SubmissionStatus, SELF_CHECK_ITEMS,
 } from "../models/Submission";
-import { removeUploadedGame } from "./gameZip";
+import { removeUploadedGame } from "./storage";
 
 const num = (v: unknown, max = 1e9): number | undefined => {
   const n = Number(v);

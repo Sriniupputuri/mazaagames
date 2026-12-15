@@ -83,7 +83,7 @@
   --p-text-3: rgba(255, 255, 255, 0.55);
   --p-text-4: rgba(255, 255, 255, 0.4);
   --p-faint: rgba(255, 255, 255, 0.45);
-  --p-card: rgba(50, 18, 3, 0.72);           /* same as the portal's About section */
+  --p-card: #6a4b3e;                         /* solid, so the faceted background does not show through */
   --p-card-border: rgba(255, 255, 255, 0.07);
   --p-card-shadow: 0 4px 24px rgba(26, 9, 0, 0.12);
   --p-subtle: rgba(249, 115, 22, 0.07);      /* inner rows: the About box's orange tint */
@@ -103,7 +103,6 @@
 .panel-glass {
   background: rgba(12, 5, 0, 0.88);
   backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
 }
 
 * { box-sizing: border-box; }
@@ -242,7 +241,6 @@ body {
 .nav-glass {
   background: rgba(12, 5, 0, 0.80);
   backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
 }
 
 /* ─── Card hover ring ─── */
@@ -268,3 +266,208 @@ body {
   transform: translateY(-1px);
   box-shadow: 0 4px 16px rgba(249,115,22,0.5);
 }
+
+/* ─── Bubble games screen (/bubbles) ─── */
+.bubble-field {
+  /* No panel of its own: bubbles sit straight on the app's animated background. */
+  background: transparent;
+}
+
+.bubble {
+  display: block;
+  border-radius: 9999px;
+  z-index: 1;
+  will-change: transform; /* scroll drift is applied here from JS */
+}
+
+/* idle bob lives on its own layer so it doesn't fight the scroll drift */
+.bubble-bob {
+  display: block;
+  width: 100%;
+  height: 100%;
+  animation-name: bubbleFloat;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+.bubble:hover,
+.bubble.is-active,
+.bubble:focus-visible { z-index: 5; outline: none; }
+/* while one bubble is focused it sits above the blur layer */
+.bubble-field.is-focused .bubble:hover,
+.bubble-field.is-focused .bubble.is-active { z-index: 40; }
+
+.bubble-inner {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 9999px;
+  overflow: hidden;
+  /* no rim: just the image with a soft drop shadow */
+  box-shadow: 0 6px 14px rgba(20, 30, 50, 0.22);
+  transition: transform 0.22s cubic-bezier(.34, 1.56, .64, 1), box-shadow 0.22s ease;
+}
+.bubble:hover .bubble-inner,
+.bubble.is-active .bubble-inner,
+.bubble:focus-visible .bubble-inner {
+  /* grows a little; lifted above the blur layer so overlapping neighbours is fine */
+  transform: scale(var(--hover-scale, 1.04));
+  box-shadow: 0 14px 30px rgba(20, 30, 50, 0.4);
+}
+
+/* glossy highlight + inner edge shading */
+.bubble-shine {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 32% 24%, rgba(255, 255, 255, 0.7) 0%, rgba(255, 255, 255, 0.15) 18%, transparent 34%);
+}
+
+.bubble-title {
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  bottom: 14%;
+  text-align: center;
+  color: #fff;
+  font-weight: 800;
+  font-size: 11px;
+  line-height: 1.15;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.18s ease, transform 0.18s ease;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.bubble:hover .bubble-title,
+.bubble.is-active .bubble-title,
+.bubble:focus-visible .bubble-title { opacity: 1; transform: translateY(0); }
+
+.bubble-counter {
+  border-radius: 9999px;
+  /* above the hovered bubble (40) and its card (50): nothing ever covers the counter */
+  z-index: 60;
+  /* No fill: only the Mythri Games logo shows, over the frosted halo */
+  background: transparent;
+}
+
+/* Frosted see-through ring around the counter: bubbles drifting under it show
+   through softly, so they read as passing behind the counter. */
+.bubble-counter-halo {
+  border-radius: 9999px;
+  z-index: 59;
+  pointer-events: none;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.18) 80%, rgba(255, 255, 255, 0.4) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  backdrop-filter: blur(5px);
+  box-shadow: 0 -8px 30px rgba(30, 35, 140, 0.15);
+}
+
+/* Hover focus: one fixed layer dims everything behind the hovered bubble */
+.bubble-focus-blur {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+  background: rgba(15, 23, 42, 0.18);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.bubble-focus-blur.is-on { opacity: 1; }
+
+.bubble-details {
+  position: fixed;
+  z-index: 50;
+  display: block;
+  border-radius: 1rem;
+  background: rgba(255, 255, 255, 0.97);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.9),
+    0 20px 50px rgba(15, 23, 42, 0.35);
+  animation: bubbleDetailsIn 0.2s cubic-bezier(.2, .9, .3, 1.2) both;
+}
+.bubble-details-right { --details-from: -10px; }
+.bubble-details-left  { --details-from: 10px; }
+/* invisible bridge over the gap to the bubble, so the pointer can cross it without closing the card */
+.bubble-details::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: var(--bridge, 22px);
+}
+.bubble-details-right::before { right: 100%; }
+.bubble-details-left::before  { left: 100%; }
+
+@keyframes bubbleDetailsIn {
+  from { opacity: 0; transform: translateX(var(--details-from, 0)) scale(0.96); }
+  to   { opacity: 1; transform: none; }
+}
+
+@keyframes bubbleFloat {
+  0%, 100% { transform: translate(0, 0); }
+  50%      { transform: translate(0, -3px); } /* keep in sync with BOB_PX in BubbleField.tsx */
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bubble-bob { animation: none; }
+  .bubble-details { animation: none; }
+}
+
+/* Action bubbles (Sign in / Search) beside the logo bubble on /bubbles (BubbleActions.tsx) */
+.bubble-action {
+  z-index: 61;
+  border-radius: 9999px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  color: #9a3412;
+  font-weight: 800;
+  line-height: 1;
+  /* No fill: the same frosted, see-through look as the logo bubble's halo */
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.18) 70%, rgba(255, 255, 255, 0.4) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, color 0.2s ease;
+}
+.bubble-action:hover,
+.bubble-action-active {
+  transform: translateY(-3px) scale(1.06);
+  color: #c2410c;
+  box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.45);
+}
+
+/* Search pill that opens above the logo bubble */
+.bubble-search {
+  z-index: 62;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 9999px;
+  color: #23258f;
+  background: rgba(255, 255, 255, 0.92);
+  border: 2px solid rgba(59, 63, 209, 0.35);
+  box-shadow: 0 10px 30px rgba(30, 35, 140, 0.25);
+  backdrop-filter: blur(10px);
+}
+.bubble-search > svg { width: 20px; height: 20px; flex-shrink: 0; }
+.bubble-search input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  outline: none;
+  font-weight: 700;
+  color: #1a0900;
+}
+.bubble-search input::placeholder { color: rgba(26, 9, 0, 0.4); }
+.bubble-search button { color: rgba(35, 37, 143, 0.6); }
+.bubble-search button:hover { color: #23258f; }

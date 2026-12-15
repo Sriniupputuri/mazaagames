@@ -13,10 +13,17 @@ import developerRoutes  from "./routes/developer";
 import moderationRoutes from "./routes/moderation";
 import { qaInject } from "./utils/qaInject";
 import { errorHandler } from "./middleware/errorHandler";
+import { scheduleUploadCleanup } from "./utils/cleanupUploads";
+import { assertStorageConfig } from "./utils/storage";
+
+// Fail at start-up, not on the first upload, if STORAGE_DRIVER=r2 is missing settings
+assertStorageConfig();
 
 const app = express();
 
 // Uploaded images (thumbnails, etc.) and extracted game ZIPs — served as static files.
+// With STORAGE_DRIVER=r2 new uploads go to the bucket and its CDN instead; this keeps
+// serving files that were uploaded before the switch (until migrate-to-r2 moves them).
 // Pre-compressed game builds (e.g. Unity WebGL "*.wasm.br", "*.data.gz") need a
 // Content-Encoding header and the content type of the inner file.
 const INNER_TYPES: Record<string, string> = {
@@ -92,6 +99,8 @@ mongoose
   .then(() => {
     console.log("MongoDB connected");
     app.listen(PORT, () => console.log(`API running on http://localhost:${PORT}`));
+    // Finds uploaded files nothing refers to any more (logs only unless UPLOAD_CLEANUP=on)
+    scheduleUploadCleanup();
   })
   .catch((err) => {
     console.error("MongoDB connection error:", err);

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowLeftIcon, ExternalLinkIcon } from "@/components/icons";
 import Image from "next/image";
@@ -43,6 +43,10 @@ export default function AdminSubmissionReview() {
   const [featured, setFeatured] = useState(false);
   const [override, setOverride] = useState(false);
   const [showTest, setShowTest] = useState(false);
+  // The reviewer must test the build before approving: a QA tool run, or a manual confirmation
+  const [qaTested, setQaTested] = useState(false);
+  const [manualTested, setManualTested] = useState(false);
+  const markQaTested = useCallback(() => setQaTested(true), []);
   const actionRef = useRef<HTMLDivElement>(null);
 
   // The action buttons stay visible in the sticky header, so bring the form into view when one is opened
@@ -90,7 +94,9 @@ export default function AdminSubmissionReview() {
   };
 
   const confirmAction = () => {
-    if (action === "approve") act("approve", { category, featured, message, override });
+    if (action === "approve") {
+      act("approve", { category, featured, message, override, reviewerTested: qaTested ? "qa" : manualTested ? "manual" : undefined });
+    }
     else if (action) act(action, { message });
   };
 
@@ -140,6 +146,21 @@ export default function AdminSubmissionReview() {
                   <input type="checkbox" checked={featured} onChange={(e) => setFeatured(e.target.checked)} className="w-4 h-4 accent-orange-500" />
                   Feature on the home page
                 </label>
+                <div className="sm:col-span-2 rounded-xl px-3 py-2.5 text-sm" style={{ background: "var(--p-subtle)" }}>
+                  {qaTested ? (
+                    <p className="font-semibold" style={{ color: "var(--p-green)" }}>✓ You tested this build in the QA tool.</p>
+                  ) : (
+                    <>
+                      <p className="font-semibold mb-2" style={{ color: "var(--p-amber)" }}>
+                        Test the game before publishing it: open the QA tool below and play for at least a few seconds.
+                      </p>
+                      <label className="flex items-center gap-2 font-semibold cursor-pointer" style={{ color: "var(--p-text)" }}>
+                        <input type="checkbox" checked={manualTested} onChange={(e) => setManualTested(e.target.checked)} className="w-4 h-4 accent-orange-500" />
+                        I played this build myself in another tab and it works.
+                      </label>
+                    </>
+                  )}
+                </div>
                 {sub.build?.checkStatus === "fail" && (
                   <label className="flex items-center gap-2 text-sm font-semibold cursor-pointer sm:col-span-2" style={{ color: "var(--p-red)" }}>
                     <input type="checkbox" checked={override} onChange={(e) => setOverride(e.target.checked)} className="w-4 h-4 accent-red-500" />
@@ -161,7 +182,7 @@ export default function AdminSubmissionReview() {
               <Btn
                 variant={action === "reject" ? "danger" : action === "approve" ? "success" : "primary"}
                 onClick={confirmAction}
-                disabled={busy || (action !== "approve" && !message.trim()) || (action === "approve" && sub.build?.checkStatus === "fail" && !override)}
+                disabled={busy || (action !== "approve" && !message.trim()) || (action === "approve" && sub.build?.checkStatus === "fail" && !override) || (action === "approve" && !qaTested && !manualTested)}
               >
                 {busy ? "Working…" : "Confirm"}
               </Btn>
@@ -176,7 +197,7 @@ export default function AdminSubmissionReview() {
           {/* Play / test */}
           {sub.build ? (
             showTest ? (
-              <QaTool submission={sub} />
+              <QaTool submission={sub} onTested={markQaTested} />
             ) : (
               <Card title="Play & test">
                 <p className="text-sm mb-3" style={{ color: "var(--p-text-3)" }}>

@@ -1,11 +1,10 @@
 import { Router, Request, Response } from "express";
-import path from "path";
 import Submission, { SUBMISSION_STATUSES } from "../models/Submission";
 import User from "../models/User";
 import { protect, adminOnly } from "../middleware/auth";
 import { asyncHandler } from "../middleware/asyncHandler";
 import { runBuildChecks } from "../utils/buildCheck";
-import { GAMES_DIR } from "../utils/gameZip";
+import { withBuildDir } from "../utils/storage";
 import { submitBlockers, setStatus, addMessage, publishSubmission } from "../utils/submissions";
 
 // Mounted at /api/admin/submissions
@@ -79,7 +78,8 @@ router.post("/:id/recheck", asyncHandler(async (req: Request, res: Response): Pr
   const sub = await load(req, res);
   if (!sub) return;
   if (!sub.build) { res.status(400).json({ message: "No build uploaded" }); return; }
-  Object.assign(sub.build, await runBuildChecks(path.join(GAMES_DIR, sub.build.folder), sub.build.entry));
+  const { entry } = sub.build;
+  Object.assign(sub.build, await withBuildDir(sub.build.folder, (dir) => runBuildChecks(dir, entry)));
   sub.markModified("build");
   await sub.save();
   await respond(res, sub);
@@ -95,6 +95,13 @@ router.post("/:id/approve", asyncHandler(async (req: Request, res: Response): Pr
     res.status(400).json({ message: "The build has failed checks. Request changes, or approve with override." });
     return;
   }
+  // The reviewer must play the build before it goes live: either in the QA tool
+  // ("qa", the review page reports a finished run) or by hand ("manual").
+  const tested = req.body.reviewerTested;
+  if (tested !== "qa" && tested !== "manual") {
+    res.status(400).json({ message: "Test the game before approving: run it in the QA tool, or confirm you played it." });
+    return;
+  }
   // Moderators may tweak catalog placement on approval
   if (typeof req.body.category === "string" && req.body.category.trim()) sub.category = req.body.category.trim();
 
@@ -104,7 +111,9 @@ router.post("/:id/approve", asyncHandler(async (req: Request, res: Response): Pr
   if (typeof req.body.featured === "boolean") { game.featured = req.body.featured; await game.save(); }
 
   sub.reviewer = req.user!._id as never;
-  setStatus(sub, "approved", req.user!._id as never);
+  const how = tested === "qa" ? "tested in the QA tool" : "tested manually";
+  setStatus(sub, "approved", req.user!._id as never,
+    `Reviewer ${how}${sub.build.checkStatus === "fail" ? "; approved despite failed build checks" : ""}`);
   const note = typeof req.body.message === "string" ? req.body.message.trim() : "";
   addMessage(sub, null, `${isUpdate ? "Your update is live" : "Your game is published"} at /games/${game.slug}.`);
   if (note) addMessage(sub, req.user!, note);

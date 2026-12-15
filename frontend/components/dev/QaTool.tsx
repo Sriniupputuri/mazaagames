@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { QaLogEntry, QaRun, Submission } from "@/types";
 import { Btn, Card, CheckList } from "./ui";
+import { qaGameUrl } from "@/lib/gameUrls";
 
 /*
  * In-browser QA tool (like Playgama's "Test Game"). It plays the uploaded build
@@ -56,9 +57,11 @@ interface Props {
   submission: Submission;
   /** Persists the run; omit to make the tool view-only. */
   onSave?: (run: QaRun) => Promise<void>;
+  /** Called once a run has loaded the game and played long enough to count as a test. */
+  onTested?: () => void;
 }
 
-export default function QaTool({ submission, onSave }: Props) {
+export default function QaTool({ submission, onSave, onTested }: Props) {
   const build = submission.build!;
   const [deviceId, setDeviceId] = useState<(typeof DEVICES)[number]["id"]>(
     submission.supportedDevices.includes("Desktop") || submission.supportedDevices.length === 0 ? "desktop" : "phone"
@@ -77,7 +80,7 @@ export default function QaTool({ submission, onSave }: Props) {
   const [scale, setScale] = useState(1);
 
   const src = useMemo(
-    () => `${build.url}${build.url.includes("?") ? "&" : "?"}mythri_qa=1&run=${runKey}`,
+    () => qaGameUrl(build.url, runKey),
     [build.url, runKey]
   );
 
@@ -205,6 +208,12 @@ export default function QaTool({ submission, onSave }: Props) {
 
   const minRunMs = 8000;
   const canSave = !!onSave && runKey > 0 && (elapsed >= minRunMs || metrics.loadTimeMs !== undefined && elapsed >= 4000);
+
+  // A run counts as a real test once the game loaded and was played for a while
+  const testedLongEnough = running && metrics.loadTimeMs !== undefined && elapsed >= minRunMs;
+  useEffect(() => {
+    if (testedLongEnough) onTested?.();
+  }, [testedLongEnough, onTested]);
 
   const stat = (label: string, value: string, tone: "ok" | "warn" | "bad" | "neutral" = "neutral") => (
     <div className="rounded-xl px-3 py-2" style={{ background: "var(--p-subtle)" }}>

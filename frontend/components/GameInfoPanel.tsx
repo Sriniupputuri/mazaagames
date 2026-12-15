@@ -27,7 +27,7 @@ export default function GameInfoPanel({ game }: GameInfoPanelProps) {
   return (
     <div
       className="rounded-2xl overflow-hidden"
-      style={{ background: "rgba(50,18,3,0.72)", border: "1px solid rgba(255,255,255,0.07)" }}
+      style={{ background: "#6a4b3e", border: "1px solid rgba(255,255,255,0.07)" }}
     >
       {/* Share / Open in new tab */}
       <div className={`${row} flex items-center gap-3`} style={border}>

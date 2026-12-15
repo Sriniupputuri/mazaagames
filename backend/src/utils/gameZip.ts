@@ -106,10 +106,3 @@ export async function extractGameZip(zipPath: string): Promise<{ folder: string;
     throw err;
   }
 }
-
-/** If the URL points into an uploaded game folder, deletes that folder. */
-export async function removeUploadedGame(url: string | undefined | null): Promise<void> {
-  const match = url?.match(/\/uploads\/games\/([0-9a-f-]{36})\//i);
-  if (!match) return;
-  await fs.promises.rm(path.join(GAMES_DIR, match[1]), { recursive: true, force: true }).catch(() => {});
-}

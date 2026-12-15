@@ -4,9 +4,10 @@ import { body, validationResult } from "express-validator";
 import Game from "../models/Game";
 import User from "../models/User";
 import Submission from "../models/Submission";
+import GameIssue, { ISSUE_SOURCES, IssueSource, PLAYER_REASONS, AUTO_KINDS } from "../models/GameIssue";
 import { protect, adminOnly } from "../middleware/auth";
 import { asyncHandler } from "../middleware/asyncHandler";
-import { removeUploadedGame } from "../utils/gameZip";
+import { removeUploadedGame } from "../utils/storage";
 
 const router = Router();
 
@@ -84,6 +85,78 @@ router.post("/:id/dislike", protect, asyncHandler(async (req: Request, res: Resp
   res.json(result);
 }));
 
+// ── Problem reports from the public player ─────────────────────────────
+// Small in-memory limiter per IP so one page (or one attacker) cannot flood the
+// issues collection. Good enough for a single API process.
+const reportHits = new Map<string, { n: number; reset: number }>();
+const REPORT_LIMITS = { auto: 30, player: 5 } as const; // per 10 minutes
+const REPORT_WINDOW_MS = 10 * 60 * 1000;
+
+function allowReport(ip: string, source: IssueSource): boolean {
+  const key = `${source}:${ip}`;
+  const now = Date.now();
+  const hit = reportHits.get(key);
+  if (!hit || hit.reset < now) {
+    if (reportHits.size > 10000) {
+      for (const [k, v] of reportHits) if (v.reset < now) reportHits.delete(k);
+    }
+    reportHits.set(key, { n: 1, reset: now + REPORT_WINDOW_MS });
+    return true;
+  }
+  return ++hit.n <= REPORT_LIMITS[source];
+}
+
+// Strips the per-build folder, query strings and line/col numbers so the same
+// error from every player is grouped into one issue.
+function normalizeAutoMessage(message: string): string {
+  return message
+    .replace(/https?:\/\/[^\s)]*\/uploads\/games\/[0-9a-f-]{36}\//gi, "")
+    .replace(/\?[^\s)]*/g, "")
+    .replace(/:\d+(:\d+)?\)/g, ")")
+    .trim()
+    .slice(0, 300);
+}
+
+// POST /api/games/:id/issues  { source: "auto"|"player", kind, message?, details? }
+// Public: players do not need to be logged in to report a broken game.
+router.post("/:id/issues", asyncHandler(async (req: Request, res: Response): Promise<void> => {
+  const source = req.body.source as IssueSource;
+  if (!(ISSUE_SOURCES as readonly string[]).includes(source)) {
+    res.status(400).json({ message: "Invalid source" });
+    return;
+  }
+  const kind = String(req.body.kind ?? "");
+  const allowedKinds: readonly string[] = source === "player" ? PLAYER_REASONS : AUTO_KINDS;
+  if (!allowedKinds.includes(kind)) {
+    res.status(400).json({ message: "Invalid problem type" });
+    return;
+  }
+  if (!mongoose.isValidObjectId(req.params.id) || !(await Game.exists({ _id: req.params.id }))) {
+    res.status(404).json({ message: "Game not found" });
+    return;
+  }
+  if (!allowReport(req.ip ?? "unknown", source)) {
+    res.status(429).json({ message: "Too many reports. Please try again later." });
+    return;
+  }
+
+  const message = source === "auto" ? normalizeAutoMessage(String(req.body.message ?? "")) : "";
+  const detail = String(source === "player" ? req.body.details ?? "" : req.body.message ?? "").trim().slice(0, 500);
+  const now = new Date();
+
+  await GameIssue.findOneAndUpdate(
+    { game: req.params.id, source, kind, message, resolved: false },
+    {
+      $inc: { count: 1 },
+      $set: { lastSeen: now },
+      $setOnInsert: { firstSeen: now },
+      ...(detail ? { $push: { samples: { $each: [{ text: detail, at: now }], $slice: -10 } } } : {}),
+    },
+    { upsert: true }
+  );
+  res.status(201).json({ message: "Thanks, the report was sent." });
+}));
+
 // POST /api/games — admin
 router.post(
   "/",
@@ -122,6 +195,7 @@ router.delete("/:id", protect, adminOnly, asyncHandler(async (req: Request, res:
   const game = await Game.findByIdAndDelete(req.params.id);
   if (!game) { res.status(404).json({ message: "Game not found" }); return; }
   await removeUploadedGame(game.embedUrl);
+  await GameIssue.deleteMany({ game: game._id });
   // A game published from a developer submission: detach it and send the submission back to draft
   if (game.submission) {
     const sub = await Submission.findById(game.submission);

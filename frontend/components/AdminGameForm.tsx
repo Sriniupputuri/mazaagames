@@ -3,9 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
-import { api } from "@/lib/api";
+import { api, ApiError } from "@/lib/api";
+import { isHostedGame, isUploadedMedia } from "@/lib/gameUrls";
 import ThemedSelect from "@/components/ThemedSelect";
-import { Game } from "@/types";
+import { CheckList, CheckSummaryBadge } from "@/components/dev/ui";
+import { AdminGameUpload, Game } from "@/types";
 import { CATEGORY_METAS } from "@/data/categoryContent";
 import { GENDER_OPTIONS, AGE_GROUP_OPTIONS, MOBILE_PLATFORM_OPTIONS } from "@/data/gameMeta";
 
@@ -61,7 +63,14 @@ export default function AdminGameForm({ isOpen, onClose, onSaved, editing }: Pro
   const [mounted, setMounted] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const zipInputRef = useRef<HTMLInputElement>(null);
+  const videoInputRef = useRef<HTMLInputElement>(null);
+  const [videoMode, setVideoMode] = useState<"upload" | "url">("upload");
+  const [videoProgress, setVideoProgress] = useState<number | null>(null); // null = idle
   const zipBusy = zipProgress !== null;
+  // Automated build check result for the last ZIP; failedZip keeps a rejected file for "Upload anyway"
+  const [zipReport, setZipReport] = useState<Omit<AdminGameUpload, "url"> | null>(null);
+  const [failedZip, setFailedZip] = useState<File | null>(null);
+  const [showChecks, setShowChecks] = useState(false);
 
   useEffect(() => { setMounted(true); }, []);
 
@@ -90,16 +99,21 @@ export default function AdminGameForm({ isOpen, onClose, onSaved, editing }: Pro
         ageGroups: editing.ageGroups ?? [...AGE_GROUP_OPTIONS],
       });
       setSlugTouched(true);
-      setThumbnailMode(editing.thumbnail.includes("/uploads/") ? "upload" : "url");
-      setGameMode(editing.embedUrl.includes("/uploads/games/") ? "upload" : "url");
+      setThumbnailMode(isUploadedMedia(editing.thumbnail) ? "upload" : "url");
+      setGameMode(isHostedGame(editing.embedUrl) ? "upload" : "url");
+      setVideoMode(!editing.previewVideo || isUploadedMedia(editing.previewVideo) ? "upload" : "url");
     } else {
       setForm(emptyForm);
       setSlugTouched(false);
       setThumbnailMode("upload");
       setGameMode("upload");
+      setVideoMode("upload");
     }
     setZipName("");
     setZipProgress(null);
+    setZipReport(null);
+    setFailedZip(null);
+    setShowChecks(false);
   }, [isOpen, editing]);
 
   if (!mounted || !isOpen) return null;
@@ -132,7 +146,28 @@ export default function AdminGameForm({ isOpen, onClose, onSaved, editing }: Pro
     }
   };
 
-  const handleZipSelect = async (file: File) => {
+  const handleVideoSelect = async (file: File) => {
+    setError("");
+    if (!file.type.startsWith("video/")) {
+      setError("Please choose a video file (MP4, WEBM, OGG or MOV)");
+      return;
+    }
+    if (file.size > 100 * 1024 * 1024) {
+      setError("Video is too large (max 100 MB)");
+      return;
+    }
+    setVideoProgress(0);
+    try {
+      const { url } = await api.uploadVideo(file, setVideoProgress);
+      set("previewVideo", url);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Video upload failed");
+    } finally {
+      setVideoProgress(null);
+    }
+  };
+
+  const handleZipSelect = async (file: File, force = false) => {
     setError("");
     if (!file.name.toLowerCase().endsWith(".zip")) {
       setError("Please choose a .zip file");
@@ -140,12 +175,24 @@ export default function AdminGameForm({ isOpen, onClose, onSaved, editing }: Pro
     }
     setZipName(file.name);
     setZipProgress(0);
+    setZipReport(null);
+    setFailedZip(null);
     try {
-      const { url } = await api.uploadGameZip(file, setZipProgress);
+      const { url, checks, checkStatus } = await api.uploadGameZip(file, setZipProgress, force);
       set("embedUrl", url);
+      setZipReport({ checks, checkStatus });
+      setShowChecks(checkStatus !== "pass");
     } catch (err) {
       setZipName("");
-      setError(err instanceof Error ? err.message : "Game upload failed");
+      const data = err instanceof ApiError ? (err.data as Partial<AdminGameUpload>) : null;
+      if (err instanceof ApiError && err.status === 422 && data?.checks) {
+        // Failed build checks: show why, and let the admin decide whether to publish it anyway
+        setZipReport({ checks: data.checks, checkStatus: "fail" });
+        setFailedZip(file);
+        setShowChecks(true);
+      } else {
+        setError(err instanceof Error ? err.message : "Game upload failed");
+      }
     } finally {
       setZipProgress(null);
     }
@@ -315,7 +362,7 @@ export default function AdminGameForm({ isOpen, onClose, onSaved, editing }: Pro
                   <span className="text-sm font-semibold" style={{ color: "var(--p-text-2)" }}>
                     {zipBusy
                       ? zipProgress! < 100 ? `Uploading ${zipName}… ${zipProgress}%` : "Extracting game files…"
-                      : form.embedUrl && form.embedUrl.includes("/uploads/games/")
+                      : form.embedUrl && isHostedGame(form.embedUrl)
                         ? `${zipName || "Game uploaded"} ✓ — click to replace`
                         : "Click to upload game ZIP (must contain index.html, max 200 MB)"}
                   </span>
@@ -328,8 +375,43 @@ export default function AdminGameForm({ isOpen, onClose, onSaved, editing }: Pro
                     </div>
                   )}
                 </div>
-                {form.embedUrl && !zipBusy && (
+                {form.embedUrl && !zipBusy && !failedZip && (
                   <p className="text-xs mt-1 break-all" style={{ color: "var(--p-faint)" }}>{form.embedUrl}</p>
+                )}
+                {zipReport && !zipBusy && (
+                  <div className="mt-2 rounded-xl p-3 space-y-2" style={{ background: "var(--p-subtle)" }}>
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <span className="text-xs font-bold flex items-center gap-2" style={{ color: "var(--p-text-2)" }}>
+                        Automated build check
+                        <CheckSummaryBadge status={zipReport.checkStatus} label={zipReport.checkStatus.toUpperCase()} />
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setShowChecks((v) => !v)}
+                        className="text-xs font-bold cursor-pointer"
+                        style={{ color: "#f97316" }}
+                      >
+                        {showChecks ? "Hide details" : "Show details"}
+                      </button>
+                    </div>
+                    {failedZip && (
+                      <p className="text-xs font-semibold" style={{ color: "var(--p-red)" }}>
+                        This build failed the checks and was not saved. Players will probably see a broken game.
+                        Fix the ZIP and upload it again, or publish it anyway.
+                      </p>
+                    )}
+                    {showChecks && <CheckList items={zipReport.checks} />}
+                    {failedZip && (
+                      <button
+                        type="button"
+                        onClick={() => handleZipSelect(failedZip, true)}
+                        className="text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer"
+                        style={{ background: "rgba(239,68,68,0.12)", color: "var(--p-red)", border: "1px solid rgba(239,68,68,0.35)" }}
+                      >
+                        Upload anyway (ignore failed checks)
+                      </button>
+                    )}
+                  </div>
                 )}
               </>
             )}
@@ -441,13 +523,108 @@ export default function AdminGameForm({ isOpen, onClose, onSaved, editing }: Pro
               </>
             )}
           </div>
-          <input
-            placeholder="Preview video URL (optional, plays on hover)"
-            value={form.previewVideo}
-            onChange={(e) => set("previewVideo", e.target.value)}
-            className="w-full px-4 py-2.5 rounded-xl text-sm outline-none"
-            style={inputStyle}
-          />
+          <div>
+            <div className="flex items-center gap-4 mb-2">
+              <span className="text-sm font-semibold" style={{ color: "var(--p-text-3)" }}>
+                Preview video <span className="font-normal">(optional, plays on hover)</span>
+              </span>
+              <label className="flex items-center gap-1.5 text-sm font-semibold cursor-pointer" style={{ color: "var(--p-text)" }}>
+                <input
+                  type="radio"
+                  name="videoMode"
+                  checked={videoMode === "upload"}
+                  onChange={() => setVideoMode("upload")}
+                  className="w-4 h-4 accent-orange-500"
+                />
+                Upload
+              </label>
+              <label className="flex items-center gap-1.5 text-sm font-semibold cursor-pointer" style={{ color: "var(--p-text)" }}>
+                <input
+                  type="radio"
+                  name="videoMode"
+                  checked={videoMode === "url"}
+                  onChange={() => setVideoMode("url")}
+                  className="w-4 h-4 accent-orange-500"
+                />
+                URL
+              </label>
+            </div>
+
+            {videoMode === "url" ? (
+              <input
+                placeholder="Preview video URL"
+                value={form.previewVideo}
+                onChange={(e) => set("previewVideo", e.target.value)}
+                className="w-full px-4 py-2.5 rounded-xl text-sm outline-none"
+                style={inputStyle}
+              />
+            ) : (
+              <>
+                <input
+                  ref={videoInputRef}
+                  type="file"
+                  accept="video/mp4,video/webm,video/ogg,video/quicktime"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) handleVideoSelect(file);
+                    e.target.value = "";
+                  }}
+                />
+                <div
+                  onClick={() => videoProgress === null && videoInputRef.current?.click()}
+                  className="w-full rounded-xl overflow-hidden relative group"
+                  style={{ ...inputStyle, aspectRatio: "16/9", cursor: videoProgress !== null ? "wait" : "pointer" }}
+                >
+                  {form.previewVideo && videoProgress === null ? (
+                    <>
+                      <video
+                        key={form.previewVideo}
+                        src={form.previewVideo}
+                        muted
+                        loop
+                        autoPlay
+                        playsInline
+                        className="absolute inset-0 w-full h-full object-cover"
+                      />
+                      <div
+                        className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                        style={{ background: "rgba(0,0,0,0.55)" }}
+                      >
+                        <span className="text-sm font-bold text-white">Click to change video</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={(e) => { e.stopPropagation(); set("previewVideo", ""); }}
+                        className="absolute top-2 right-2 w-7 h-7 rounded-full flex items-center justify-center cursor-pointer"
+                        style={{ background: "rgba(0,0,0,0.6)" }}
+                      >
+                        <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                      </button>
+                    </>
+                  ) : (
+                    <div className="w-full h-full flex flex-col items-center justify-center gap-1.5" style={{ color: "var(--p-text-3)" }}>
+                      <svg className="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                      </svg>
+                      <span className="text-sm font-semibold">
+                        {videoProgress !== null
+                          ? `Uploading video… ${videoProgress}%`
+                          : "Click to upload preview video (MP4, WEBM, MOV — max 100 MB)"}
+                      </span>
+                      {videoProgress !== null && (
+                        <div className="w-2/3 h-1.5 rounded-full overflow-hidden" style={{ background: "rgba(255,255,255,0.15)" }}>
+                          <div className="h-full bg-orange-500 transition-all" style={{ width: `${videoProgress}%` }} />
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
+          </div>
           <textarea
             placeholder="Instructions (how to play)"
             value={form.instructions}
@@ -529,7 +706,7 @@ export default function AdminGameForm({ isOpen, onClose, onSaved, editing }: Pro
 
           <button
             type="submit"
-            disabled={saving || uploading || zipBusy}
+            disabled={saving || uploading || zipBusy || videoProgress !== null}
             className="w-full py-3 rounded-xl font-semibold text-sm text-white transition-all mt-2 cursor-pointer disabled:cursor-not-allowed"
             style={{
               background: saving || uploading || zipBusy ? "#7a3300" : "linear-gradient(135deg,#f97316,#ea580c)",

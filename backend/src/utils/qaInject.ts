@@ -40,8 +40,35 @@ window.addEventListener("message",function(e){if(e.source===parent&&e.data&&e.da
 send("reporter-ready");
 })();</script>`;
 
+/*
+ * A much smaller reporter for the public player (?mythri_live=1). It only sends
+ * what the portal needs to notice a broken game: the page load, uncaught
+ * errors and files that fail to load. It does not wrap fetch/XHR or console,
+ * samples nothing on a timer, and stops after 20 messages.
+ */
+const LIVE_REPORTER = `<script>(function(){
+if(window.parent===window)return;
+var n=0,send=function(kind,data){if(++n>20)return;try{parent.postMessage({source:"mythri-live",kind:kind,data:data||{}},"*")}catch(e){}};
+window.addEventListener("error",function(e){var t=e.target;
+ if(t&&t!==window&&(t.src||t.href)){send("resource-error",{url:t.src||t.href});return}
+ send("js-error",{message:String(e.message)})},true);
+window.addEventListener("unhandledrejection",function(e){var r=e.reason;send("js-error",{message:"Unhandled promise rejection: "+String(r&&r.message||r)})});
+window.addEventListener("load",function(){send("load")});
+send("reporter-ready");
+})();</script>`;
+
+/** Returns the page with the QA or live reporter added at the top of <head>. */
+export function injectReporter(html: string, mode: "qa" | "live"): string {
+  const reporter = mode === "qa" ? REPORTER : LIVE_REPORTER;
+  const headMatch = html.match(/<head[^>]*>/i);
+  return headMatch ? html.replace(headMatch[0], () => headMatch[0] + reporter) : reporter + html;
+}
+
+// Local storage only: adds the reporter on request. With R2 the reporter is written
+// into the stored HTML at upload time instead (see storage.ts).
 export function qaInject(req: Request, res: Response, next: NextFunction): void {
-  if (req.query.mythri_qa !== "1" || !/\.html?$/i.test(req.path)) return next();
+  const mode = req.query.mythri_qa === "1" ? "qa" : req.query.mythri_live === "1" ? "live" : null;
+  if (!mode || !/\.html?$/i.test(req.path)) return next();
   let rel: string;
   try { rel = decodeURIComponent(req.path.replace(/^\/+/, "")); } catch { return next(); }
   const file = path.resolve(GAMES_DIR, rel);
@@ -49,12 +76,9 @@ export function qaInject(req: Request, res: Response, next: NextFunction): void 
 
   fs.readFile(file, "utf8", (err, html) => {
     if (err) return next();
-    const headMatch = html.match(/<head[^>]*>/i);
-    const out = headMatch
-      ? html.replace(headMatch[0], headMatch[0] + REPORTER)
-      : REPORTER + html;
+    const out = injectReporter(html, mode);
     res.setHeader("Content-Type", "text/html; charset=utf-8");
-    res.setHeader("Cache-Control", "no-store");
+    res.setHeader("Cache-Control", mode === "qa" ? "no-store" : "no-cache");
     res.send(out);
   });
 }

@@ -344,7 +344,7 @@ export default function AboutSection({ activeMeta, topGames = [], allGames = [] 
       <div
         className="max-w-screen-2xl mx-auto px-8 md:px-12 lg:px-16 py-16 rounded-3xl space-y-0"
         style={{
-          background: "rgba(50,18,3,0.72)",
+          background: "#6a4b3e",
           border: "1px solid rgba(255,255,255,0.07)",
         }}
       >
