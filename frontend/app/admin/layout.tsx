@@ -45,7 +45,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       <div className="min-h-screen flex items-center justify-center" style={{ background: "var(--p-bg)" }}>
         <div
           className="w-10 h-10 rounded-full border-4 animate-spin"
-          style={{ borderColor: "var(--p-subtle-2)", borderTopColor: "#f97316" }}
+          style={{ borderColor: "var(--p-subtle-2)", borderTopColor: "#ff9800" }}
         />
       </div>
     );
@@ -55,9 +55,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     <>
       <div className="px-2 py-3 mb-2">
 <p className="flex items-center gap-2 font-extrabold text-lg tracking-tight">
-          <span>🎮</span><span className="gradient-text">Mythri Games</span>
+          <span>🎮</span><span className="gradient-text">Mazaa Games</span>
         </p>
-        <p className="text-xs mt-0.5 font-extrabold uppercase tracking-widest" style={{ color: "#f97316" }}>Admin</p>
+        <p className="text-xs mt-0.5 font-extrabold uppercase tracking-widest" style={{ color: "#ff9800" }}>Admin</p>
       </div>
 
       <a
@@ -65,7 +65,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         target="_blank"
         rel="noopener noreferrer"
         className="flex items-center gap-3 px-3 py-2.5 mb-2 rounded-xl text-sm font-bold transition-all hover:opacity-80"
-        style={{ background: "rgba(249,115,22,0.12)", color: "#f97316", border: "1px solid rgba(249,115,22,0.3)" }}
+        style={{ background: "rgba(255,152,0,0.12)", color: "#ff9800", border: "1px solid rgba(255,152,0,0.3)" }}
       >
         <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
@@ -81,7 +81,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             href={item.href}
             className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-bold transition-all"
             style={{
-              background: active ? "linear-gradient(135deg,#f97316,#ea580c)" : "transparent",
+              background: active ? "linear-gradient(135deg,#ff9800,#ff2975)" : "transparent",
               color: active ? "#fff" : "var(--p-text-3)",
             }}
           >
@@ -122,9 +122,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       >
         <div>
 <p className="flex items-center gap-2 font-extrabold text-base tracking-tight">
-            <span>🎮</span><span className="gradient-text">Mythri Games</span>
+            <span>🎮</span><span className="gradient-text">Mazaa Games</span>
           </p>
-          <p className="text-[10px] font-extrabold uppercase tracking-widest" style={{ color: "#f97316" }}>Admin</p>
+          <p className="text-[10px] font-extrabold uppercase tracking-widest" style={{ color: "#ff9800" }}>Admin</p>
         </div>
         <div className="flex items-center gap-2">
           <a
@@ -132,7 +132,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             target="_blank"
             rel="noopener noreferrer"
             className="p-2 rounded-lg cursor-pointer"
-            style={{ background: "rgba(249,115,22,0.12)", color: "#f97316" }}
+            style={{ background: "rgba(255,152,0,0.12)", color: "#ff9800" }}
             aria-label="View portal"
             title="View Portal"
           >
@@ -157,7 +157,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       {navOpen && (
         <div
           className="md:hidden fixed inset-0 z-40"
-          style={{ background: "rgba(26,9,0,0.45)" }}
+          style={{ background: "rgba(22,0,66,0.45)" }}
           onClick={() => setNavOpen(false)}
         />
       )}

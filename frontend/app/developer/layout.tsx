@@ -19,9 +19,9 @@ export default function DeveloperLayout({ children }: { children: React.ReactNod
       >
         <Link href="/developer" className="flex flex-col">
           <span className="flex items-center gap-2 font-extrabold text-base tracking-tight">
-            <span>🎮</span><span className="gradient-text">Mythri Games</span>
+            <span>🎮</span><span className="gradient-text">Mazaa Games</span>
           </span>
-          <span className="text-[10px] font-extrabold uppercase tracking-widest" style={{ color: "#f97316" }}>Developer portal</span>
+          <span className="text-[10px] font-extrabold uppercase tracking-widest" style={{ color: "#ff9800" }}>Developer portal</span>
         </Link>
         <nav className="flex items-center gap-2 text-sm font-bold">
           <Link href="/developers" className="px-3 py-2 rounded-lg hidden sm:block" style={{ color: "var(--p-text-3)" }}>Guidelines</Link>
@@ -40,14 +40,14 @@ export default function DeveloperLayout({ children }: { children: React.ReactNod
   if (!user) {
     return shell(
       <div className="max-w-md mx-auto text-center space-y-4 py-16">
-        <h1 className="text-2xl font-extrabold" style={{ color: "var(--p-text)" }}>Publish your game on Mythri Games</h1>
+        <h1 className="text-2xl font-extrabold" style={{ color: "var(--p-text)" }}>Publish your game on Mazaa Games</h1>
         <p className="text-sm" style={{ color: "var(--p-text-3)" }}>
           Sign in or create a free account to open the developer portal.
         </p>
         <Link
           href={`/login?next=${encodeURIComponent(pathname)}`}
           className="inline-block px-6 py-3 rounded-xl text-sm font-bold text-white"
-          style={{ background: "linear-gradient(135deg,#f97316,#ea580c)" }}
+          style={{ background: "linear-gradient(135deg,#ff9800,#ff2975)" }}
         >
           Sign in
         </Link>
@@ -84,7 +84,7 @@ function BecomeDeveloper({ onDone }: { onDone: () => Promise<void> }) {
       <div>
         <h1 className="text-2xl font-extrabold" style={{ color: "var(--p-text)" }}>Become a developer</h1>
         <p className="text-sm mt-1" style={{ color: "var(--p-text-3)" }}>
-          Upload your HTML5 games, test them with our QA tool and send them for review. Approved games go live on Mythri Games.
+          Upload your HTML5 games, test them with our QA tool and send them for review. Approved games go live on Mazaa Games.
         </p>
       </div>
       <div>
@@ -96,7 +96,7 @@ function BecomeDeveloper({ onDone }: { onDone: () => Promise<void> }) {
         <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="w-4 h-4 mt-0.5 accent-orange-500" />
         <span>
           I will only upload games I own or have the right to distribute, and I agree to the{" "}
-          <Link href="/developers" className="underline" style={{ color: "#f97316" }}>developer guidelines</Link>.
+          <Link href="/developers" className="underline" style={{ color: "#ff9800" }}>developer guidelines</Link>.
         </span>
       </label>
       {error && <p className="text-sm" style={{ color: "var(--p-red)" }}>{error}</p>}

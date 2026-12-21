@@ -16,12 +16,12 @@ const nunito = Nunito({
 });
 
 export const metadata: Metadata = {
-  title: "Mythri Games – Play Free Online Games",
+  title: "Mazaa Games – Play Free Online Games",
   description:
     "Play hundreds of free online games including action, puzzle, racing, sports and more. No downloads required – play instantly in your browser.",
   keywords: ["free online games", "browser games", "html5 games", "play games online"],
   openGraph: {
-    title: "Mythri Games – Play Free Online Games",
+    title: "Mazaa Games – Play Free Online Games",
     description: "Play hundreds of free online games instantly in your browser.",
     type: "website",
   },

@@ -10,7 +10,7 @@ export interface CategoryFilter {
   value: string;
 }
 
-interface CategoryItem {
+export interface CategoryItem {
   icon: string;
   label: string;
   filter: CategoryFilter | null; // null = clear / show all
@@ -53,7 +53,7 @@ const FALLBACK_REGULAR: CategoryItem[] = [
   { icon: "fluent-emoji:video-game",         label: "All Games",        filter: null },
 ];
 
-function toItem(c: Category): CategoryItem {
+export function toItem(c: Category): CategoryItem {
   return {
     icon: c.icon,
     label: c.label,
@@ -72,19 +72,19 @@ function FeaturedCard({ item, active, onSelect }: {
       className="flex flex-col items-center justify-end gap-2 rounded-2xl p-4 pt-5 transition-all duration-200 hover:-translate-y-1 hover:shadow-xl w-full cursor-pointer"
       style={{
         background: active
-          ? "linear-gradient(160deg, rgba(249,115,22,0.25), rgba(234,88,12,0.15))"
+          ? "linear-gradient(160deg, rgba(255,152,0,0.25), rgba(230,81,0,0.15))"
           : "rgba(255,255,255,0.85)",
         border: active
-          ? "2px solid rgba(249,115,22,0.8)"
+          ? "2px solid rgba(255,152,0,0.8)"
           : "1px solid rgba(0,0,0,0.08)",
-        boxShadow: active ? "0 0 20px rgba(249,115,22,0.25)" : undefined,
+        boxShadow: active ? "0 0 20px rgba(255,152,0,0.25)" : undefined,
         minHeight: 140,
       }}
     >
       <Icon icon={item.icon} width={80} height={80} />
       <span
         className="text-[11px] font-extrabold tracking-wider text-center leading-tight uppercase"
-        style={{ color: active ? "#ea580c" : "#1a0900" }}
+        style={{ color: active ? "#e65100" : "#160042" }}
       >
         {item.label}
       </span>
@@ -103,12 +103,12 @@ function RegularCard({ item, active, onSelect }: {
       className="flex items-center gap-3 rounded-xl px-3 py-3 h-full w-full transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg text-left cursor-pointer"
       style={{
         background: active
-          ? "linear-gradient(135deg, rgba(249,115,22,0.22), rgba(234,88,12,0.12))"
+          ? "linear-gradient(135deg, rgba(255,152,0,0.22), rgba(230,81,0,0.12))"
           : "rgba(255,255,255,0.85)",
         border: active
-          ? "2px solid rgba(249,115,22,0.8)"
+          ? "2px solid rgba(255,152,0,0.8)"
           : "1px solid rgba(0,0,0,0.08)",
-        boxShadow: active ? "0 0 16px rgba(249,115,22,0.2)" : undefined,
+        boxShadow: active ? "0 0 16px rgba(255,152,0,0.2)" : undefined,
       }}
     >
       <div className="shrink-0">
@@ -116,13 +116,16 @@ function RegularCard({ item, active, onSelect }: {
       </div>
       <span
         className="text-[11px] font-extrabold tracking-wider leading-tight uppercase"
-        style={{ color: active ? "#ea580c" : "#1a0900" }}
+        style={{ color: active ? "#e65100" : "#160042" }}
       >
         {item.label}
       </span>
     </button>
   );
 }
+
+/** Every fallback genre, featured first, for places that show them all in one list. */
+export const FALLBACK_CATEGORIES: CategoryItem[] = [...FALLBACK_FEATURED, ...FALLBACK_REGULAR];
 
 export default function CategorySection({ onSelect, activeLabel = "" }: Props) {
   const [featured, setFeatured] = useState<CategoryItem[]>(FALLBACK_FEATURED);

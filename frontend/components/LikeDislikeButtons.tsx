@@ -108,7 +108,7 @@ function LoginTooltip({ onLogin, onDismiss }: { onLogin: () => void; onDismiss: 
   return (
     <div
       className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 z-30 w-44 rounded-xl p-3 text-center shadow-xl"
-      style={{ background: "rgba(12,5,0,0.97)", border: "1px solid rgba(249,115,22,0.3)", backdropFilter: "blur(20px)" }}
+      style={{ background: "rgba(11,0,33,0.97)", border: "1px solid rgba(255,152,0,0.3)", backdropFilter: "blur(20px)" }}
     >
       <button
         onClick={onDismiss}
@@ -124,13 +124,13 @@ function LoginTooltip({ onLogin, onDismiss }: { onLogin: () => void; onDismiss: 
       <button
         onClick={onLogin}
         className="w-full py-1.5 rounded-lg text-[11px] font-semibold text-white cursor-pointer"
-        style={{ background: "linear-gradient(135deg,#f97316,#ea580c)" }}
+        style={{ background: "linear-gradient(135deg,#ff9800,#ff2975)" }}
       >
         Log in
       </button>
       <div
         className="absolute top-full left-1/2 -translate-x-1/2 w-2.5 h-2.5 rotate-45"
-        style={{ background: "rgba(12,5,0,0.97)", borderRight: "1px solid rgba(249,115,22,0.3)", borderBottom: "1px solid rgba(249,115,22,0.3)", marginTop: "-6px" }}
+        style={{ background: "rgba(11,0,33,0.97)", borderRight: "1px solid rgba(255,152,0,0.3)", borderBottom: "1px solid rgba(255,152,0,0.3)", marginTop: "-6px" }}
       />
     </div>
   );

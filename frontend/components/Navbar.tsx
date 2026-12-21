@@ -76,7 +76,7 @@ export default function Navbar({ onSearch, searchQuery = "" }: NavbarProps) {
           <Link href="/" className="flex items-center gap-2 shrink-0">
             <span className="text-2xl">🎮</span>
             <span className="gradient-text font-extrabold text-xl tracking-tight hidden sm:block">
-              Mythri Games
+              Mazaa Games
             </span>
           </Link>
 
@@ -106,14 +106,14 @@ export default function Navbar({ onSearch, searchQuery = "" }: NavbarProps) {
 
             {showSug && (
               <div className="absolute top-full mt-2 w-full rounded-xl overflow-hidden shadow-2xl z-50"
-                style={{ background: "rgba(12,5,0,0.95)", border: "1px solid rgba(249,115,22,0.3)", backdropFilter: "blur(16px)" }}>
+                style={{ background: "rgba(11,0,33,0.95)", border: "1px solid rgba(255,152,0,0.3)", backdropFilter: "blur(16px)" }}>
                 {suggestions.map((game) => (
                   <button key={game._id ?? game.slug}
                     onMouseDown={() => { setShowSug(false); router.push(`/games/${game.slug}`); }}
                     className="w-full flex items-center gap-3 px-4 py-2.5 text-left hover:opacity-70 transition-opacity cursor-pointer"
                     style={{ borderBottom: "1px solid rgba(255,255,255,0.06)" }}>
                     <span className="text-sm font-medium text-white">{game.title}</span>
-                    <span className="text-xs ml-auto px-2 py-0.5 rounded-full" style={{ background: "rgba(249,115,22,0.2)", color: "#fb923c" }}>
+                    <span className="text-xs ml-auto px-2 py-0.5 rounded-full" style={{ background: "rgba(255,152,0,0.2)", color: "#ffa726" }}>
                       {game.category}
                     </span>
                   </button>
@@ -145,7 +145,7 @@ export default function Navbar({ onSearch, searchQuery = "" }: NavbarProps) {
                   className="flex items-center gap-2 px-3 py-2 rounded-xl transition-all cursor-pointer"
                   style={{ background: "rgba(255,255,255,0.15)", border: "1px solid rgba(255,255,255,0.25)" }}>
                   <div className="w-7 h-7 rounded-full flex items-center justify-center text-sm font-extrabold text-white"
-                    style={{ background: "linear-gradient(135deg,#f97316,#fbbf24)" }}>
+                    style={{ background: "linear-gradient(135deg,#ff9800,#ff2975)" }}>
                     {user.username[0].toUpperCase()}
                   </div>
                   <span className="text-sm font-semibold text-white hidden sm:block">{user.username}</span>
@@ -153,7 +153,7 @@ export default function Navbar({ onSearch, searchQuery = "" }: NavbarProps) {
 
                 {userMenuOpen && (
                   <div className="absolute right-0 top-full mt-2 w-44 rounded-xl py-1 shadow-2xl z-50"
-                    style={{ background: "rgba(12,5,0,0.95)", border: "1px solid rgba(249,115,22,0.25)", backdropFilter: "blur(16px)" }}>
+                    style={{ background: "rgba(11,0,33,0.95)", border: "1px solid rgba(255,152,0,0.25)", backdropFilter: "blur(16px)" }}>
                     <Link href="/profile" onClick={() => setUserMenuOpen(false)}
                       className="flex items-center gap-2 px-4 py-2.5 text-sm text-white hover:opacity-70 transition-opacity">
                       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

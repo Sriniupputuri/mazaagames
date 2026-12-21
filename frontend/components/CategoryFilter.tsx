@@ -19,9 +19,9 @@ export default function CategoryFilter({ active, onChange }: Props) {
             onClick={() => onChange(cat)}
             className="cat-pill flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-bold shrink-0 cursor-pointer"
             style={{
-              background: isActive ? "rgba(12,5,0,0.85)" : "rgba(255,255,255,0.25)",
-              color: isActive ? "#f97316" : "#fff",
-              border: isActive ? "2px solid #f97316" : "2px solid rgba(255,255,255,0.35)",
+              background: isActive ? "rgba(11,0,33,0.85)" : "rgba(255,255,255,0.25)",
+              color: isActive ? "#ff9800" : "#fff",
+              border: isActive ? "2px solid #ff9800" : "2px solid rgba(255,255,255,0.35)",
               boxShadow: isActive ? "0 4px 16px rgba(0,0,0,0.35)" : "none",
               backdropFilter: "blur(8px)",
             }}

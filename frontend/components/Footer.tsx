@@ -22,7 +22,7 @@ const HELP_LINKS = [
   { label: "Terms of Service", href: "/terms" },
 ];
 const ABOUT_LINKS = [
-  { label: "About Mythri Games", href: "/about" },
+  { label: "About Mazaa Games", href: "/about" },
   { label: "Blog",            href: "/blog" },
   { label: "For Developers",  href: "/developers" },
   { label: "Careers",         href: "/careers" },
@@ -51,7 +51,7 @@ export default function Footer({ onCategorySelect }: Props) {
   return (
     <footer
       style={{
-        background: "rgba(12,5,0,0.88)",
+        background: "rgba(11,0,33,0.88)",
         borderTop: "1px solid rgba(255,255,255,0.08)",
         backdropFilter: "blur(20px)",
       }}
@@ -64,7 +64,7 @@ export default function Footer({ onCategorySelect }: Props) {
             <div>
               <div className="flex items-center gap-2 mb-1">
                 <span className="text-2xl">🎮</span>
-                <span className="gradient-text font-extrabold text-xl tracking-tight">Mythri Games</span>
+                <span className="gradient-text font-extrabold text-xl tracking-tight">Mazaa Games</span>
               </div>
               <p className="text-white/50 text-sm font-semibold mt-2">
                 Play the world&apos;s best free games
@@ -88,7 +88,7 @@ export default function Footer({ onCategorySelect }: Props) {
 
           {/* Popular — interactive category filter */}
           <div>
-            <h3 className="text-xs font-extrabold tracking-widest mb-4" style={{ color: "#f97316" }}>
+            <h3 className="text-xs font-extrabold tracking-widest mb-4" style={{ color: "#ff9800" }}>
               POPULAR
             </h3>
             <ul className="space-y-2.5">
@@ -107,7 +107,7 @@ export default function Footer({ onCategorySelect }: Props) {
 
           {/* Help */}
           <div>
-            <h3 className="text-xs font-extrabold tracking-widest mb-4" style={{ color: "#f97316" }}>
+            <h3 className="text-xs font-extrabold tracking-widest mb-4" style={{ color: "#ff9800" }}>
               HELP &amp; SUPPORT
             </h3>
             <ul className="space-y-2.5">
@@ -123,7 +123,7 @@ export default function Footer({ onCategorySelect }: Props) {
 
           {/* About */}
           <div>
-            <h3 className="text-xs font-extrabold tracking-widest mb-4" style={{ color: "#f97316" }}>
+            <h3 className="text-xs font-extrabold tracking-widest mb-4" style={{ color: "#ff9800" }}>
               ABOUT US
             </h3>
             <ul className="space-y-2.5">
@@ -140,7 +140,7 @@ export default function Footer({ onCategorySelect }: Props) {
 
         <div className="mt-10 pt-6" style={{ borderTop: "1px solid rgba(255,255,255,0.08)" }}>
           <p className="text-center text-xs font-medium" style={{ color: "rgba(255,255,255,0.3)" }}>
-            © {new Date().getFullYear()} Mythri Games · All games are property of their respective owners
+            © {new Date().getFullYear()} Mazaa Games · All games are property of their respective owners
           </p>
         </div>
       </div>

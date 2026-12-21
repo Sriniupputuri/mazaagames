@@ -33,12 +33,12 @@ export default function AdminLoginPage() {
     >
       <div
         className="w-full max-w-sm rounded-2xl p-8"
-        style={{ background: "var(--p-subtle)", border: "1px solid rgba(249,115,22,0.25)" }}
+        style={{ background: "var(--p-subtle)", border: "1px solid rgba(255,152,0,0.25)" }}
       >
         <div className="text-center mb-7">
           <div
             className="w-14 h-14 mx-auto rounded-full flex items-center justify-center"
-            style={{ background: "linear-gradient(135deg,#f97316,#ea580c)" }}
+            style={{ background: "linear-gradient(135deg,#ff9800,#ff2975)" }}
           >
             <svg className="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
@@ -86,7 +86,7 @@ export default function AdminLoginPage() {
             disabled={loading}
             className="w-full py-3 rounded-xl font-semibold text-sm text-white transition-all mt-2 cursor-pointer disabled:cursor-not-allowed"
             style={{
-              background: loading ? "#7a3300" : "linear-gradient(135deg,#f97316,#ea580c)",
+              background: loading ? "#3d1a8a" : "linear-gradient(135deg,#ff9800,#ff2975)",
               opacity: loading ? 0.7 : 1,
             }}
           >

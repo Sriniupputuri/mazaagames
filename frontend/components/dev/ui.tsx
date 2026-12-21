@@ -10,7 +10,7 @@ export const STATUS_META: Record<SubmissionStatus, { label: string; color: strin
   submitted:         { label: "Submitted",         color: "var(--p-blue)", bg: "rgba(96,165,250,0.15)",  hint: "Waiting in the moderation queue." },
   in_review:         { label: "In review",         color: "var(--p-purple)", bg: "rgba(192,132,252,0.15)", hint: "A moderator is testing your game." },
   changes_requested: { label: "Changes requested", color: "var(--p-amber)", bg: "rgba(251,191,36,0.15)",  hint: "Fix the issues in the messages, then submit again." },
-  approved:          { label: "Live",              color: "var(--p-green)", bg: "rgba(74,222,128,0.15)",  hint: "Published on Mythri Games." },
+  approved:          { label: "Live",              color: "var(--p-green)", bg: "rgba(74,222,128,0.15)",  hint: "Published on Mazaa Games." },
   rejected:          { label: "Rejected",          color: "var(--p-red)", bg: "rgba(248,113,113,0.15)", hint: "Not accepted. See the messages; you can edit and resubmit." },
 };
 
@@ -101,7 +101,7 @@ export function Btn({
   className?: string;
 }) {
   const styles = {
-    primary: { background: "linear-gradient(135deg,#f97316,#ea580c)", color: "#fff" },
+    primary: { background: "linear-gradient(135deg,#ff9800,#ff2975)", color: "#fff" },
     success: { background: "linear-gradient(135deg,#22c55e,#16a34a)", color: "#fff" },
     danger:  { background: "rgba(248,113,113,0.15)", color: "var(--p-red)", border: "1px solid rgba(248,113,113,0.35)" },
     ghost:   { background: "var(--p-subtle)", color: "var(--p-text)", border: "1px solid var(--p-input-border)" },
@@ -135,7 +135,7 @@ export function Chips({
             className="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-colors disabled:cursor-not-allowed"
             style={
               active
-                ? { background: "rgba(249,115,22,0.18)", color: "#f97316", border: "1px solid rgba(249,115,22,0.4)" }
+                ? { background: "rgba(255,152,0,0.18)", color: "#ff9800", border: "1px solid rgba(255,152,0,0.4)" }
                 : { background: "var(--p-subtle)", color: "var(--p-text-4)", border: "1px solid var(--p-input-border)" }
             }
           >
@@ -160,7 +160,7 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
 export function Spinner() {
   return (
     <div className="flex justify-center py-16">
-      <div className="w-10 h-10 rounded-full border-4 animate-spin" style={{ borderColor: "var(--p-subtle-2)", borderTopColor: "#f97316" }} />
+      <div className="w-10 h-10 rounded-full border-4 animate-spin" style={{ borderColor: "var(--p-subtle-2)", borderTopColor: "#ff9800" }} />
     </div>
   );
 }
@@ -192,7 +192,7 @@ export function MessageThread({
     }
   };
 
-  const roleColor = { developer: "#f97316", admin: "var(--p-purple)", system: "var(--p-faint)" } as const;
+  const roleColor = { developer: "#ff9800", admin: "var(--p-purple)", system: "var(--p-faint)" } as const;
 
   return (
     <div className="space-y-3">

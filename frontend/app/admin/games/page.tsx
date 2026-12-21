@@ -87,7 +87,7 @@ export default function AdminGamesPage() {
           <button
             onClick={openAdd}
             className="px-5 py-2.5 rounded-xl text-sm font-bold text-white cursor-pointer transition-all hover:-translate-y-0.5 whitespace-nowrap"
-            style={{ background: "linear-gradient(135deg,#f97316,#ea580c)" }}
+            style={{ background: "linear-gradient(135deg,#ff9800,#ff2975)" }}
           >
             + Add Game
           </button>

@@ -15,10 +15,10 @@ const QA_PAGE = "__mythri-qa.html";
 
 const withQuery = (url: string, q: string) => `${url}${url.includes("?") ? "&" : "?"}${q}`;
 
-/** A game build uploaded to Mythri (not an external embed URL). */
+/** A game build uploaded to Mazaa (not an external embed URL). */
 export const isHostedGame = (url: string) => url.includes(LOCAL_GAME) || CDN_GAME.test(url);
 
-/** An image or video uploaded to Mythri (not an external URL). */
+/** An image or video uploaded to Mazaa (not an external URL). */
 export const isUploadedMedia = (url: string) => url.includes("/uploads/") || CDN_MEDIA.test(url);
 
 /** URL the public player loads, with the small live error reporter. */

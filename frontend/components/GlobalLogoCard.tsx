@@ -3,17 +3,18 @@
 import { usePathname } from "next/navigation";
 import LogoCard from "./LogoCard";
 
-// /bubbles shows the brand inside its counter bubble instead
-const NO_LOGO_CARD_PAGES = ["/bubbles", "/privacy", "/terms", "/about", "/blog", "/developers", "/careers", "/login", "/profile"];
+// The home page (bubbles) shows the brand inside its counter bubble instead
+const NO_LOGO_CARD_PAGES = ["/privacy", "/terms", "/about", "/blog", "/developers", "/careers", "/login", "/profile"];
 
 export default function GlobalLogoCard() {
   const pathname = usePathname();
 
-  // Home page and game page handle the logo card themselves (phantom-measured)
+  // All-games page and game page handle the logo card themselves (phantom-measured)
   // Admin panel has its own chrome and shouldn't show the public site logo
   // Legal/about pages use an exit button instead
   if (
     pathname === "/" ||
+    pathname === "/games" ||
     pathname.startsWith("/games/") ||
     pathname.startsWith("/admin") ||
     pathname.startsWith("/developer/") || pathname === "/developer" ||

@@ -81,7 +81,7 @@ function SubmissionsList() {
               className="px-3 py-1.5 rounded-lg text-sm font-bold cursor-pointer"
               style={
                 active
-                  ? { background: "linear-gradient(135deg,#f97316,#ea580c)", color: "#fff" }
+                  ? { background: "linear-gradient(135deg,#ff9800,#ff2975)", color: "#fff" }
                   : { background: "var(--p-subtle)", color: "var(--p-text-3)" }
               }
             >

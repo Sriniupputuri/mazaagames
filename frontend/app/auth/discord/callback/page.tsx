@@ -19,7 +19,7 @@ function DiscordCallbackContent() {
     <div className="flex items-center justify-center min-h-screen">
       <div
         className="w-10 h-10 rounded-full border-4 animate-spin"
-        style={{ borderColor: "rgba(0,0,0,0.08)", borderTopColor: "#f97316" }}
+        style={{ borderColor: "rgba(0,0,0,0.08)", borderTopColor: "#ff9800" }}
       />
     </div>
   );

@@ -15,6 +15,7 @@ interface AdSlotProps {
   slot: string;
   width?: number | string;
   height?: number | string;
+  /** AdSense format, e.g. "auto" (responsive). "" for a fixed-size unit of width × height. */
   format?: string;
   className?: string;
   /** Size label shown on the placeholder box, e.g. "728 × 90" */
@@ -55,11 +56,11 @@ export default function AdSlot({
       {AD_CLIENT ? (
         <ins
           className="adsbygoogle"
-          style={{ display: "block", width: "100%", height: "100%" }}
+          // format "" = a fixed-size unit: AdSense reads its size from this element
+          style={format ? { display: "block", width: "100%", height: "100%" } : { display: "inline-block", width, height }}
           data-ad-client={AD_CLIENT}
           data-ad-slot={slot}
-          data-ad-format={format}
-          data-full-width-responsive="true"
+          {...(format ? { "data-ad-format": format, "data-full-width-responsive": "true" } : {})}
         />
       ) : (
         <div className="text-center">

@@ -23,7 +23,7 @@ const DEVICES = [
 
 const LOG_COLORS: Record<string, string> = {
   "js-error": "#f87171",
-  "resource-error": "#fb923c",
+  "resource-error": "#ffa726",
   console: "#fbbf24",
   "game-ready": "#4ade80",
   bridge: "#60a5fa",
@@ -236,7 +236,7 @@ export default function QaTool({ submission, onSave, onTested }: Props) {
                 className="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
                 style={
                   d.id === deviceId
-                    ? { background: "rgba(249,115,22,0.18)", color: "#f97316", border: "1px solid rgba(249,115,22,0.4)" }
+                    ? { background: "rgba(255,152,0,0.18)", color: "#ff9800", border: "1px solid rgba(255,152,0,0.4)" }
                     : { background: "var(--p-subtle)", color: "var(--p-text-3)", border: "1px solid var(--p-input-border)" }
                 }
               >

@@ -15,7 +15,7 @@ function OrangeLabel({ children }: { children: React.ReactNode }) {
   return (
     <span
       className="text-xs font-extrabold tracking-widest uppercase px-2 py-0.5 rounded-full"
-      style={{ background: "rgba(249,115,22,0.18)", color: "#f97316" }}
+      style={{ background: "rgba(255,152,0,0.18)", color: "#ff9800" }}
     >
       {children}
     </span>
@@ -119,10 +119,10 @@ function CategoryView({ meta, topGames }: { meta: CategoryMeta; topGames: Game[]
 
           <p className="text-sm leading-relaxed font-semibold" style={{ color: "rgba(255,255,255,0.6)" }}>
             Play{" "}
-            <span className="font-extrabold" style={{ color: "#f97316" }}>
+            <span className="font-extrabold" style={{ color: "#ff9800" }}>
               {meta.playCount} free {meta.label.toLowerCase()}
             </span>{" "}
-            on Mythri Games with types like {meta.gameTypes}. Just don&apos;t be surprised when &ldquo;one more game&rdquo; turns into ten!
+            on Mazaa Games with types like {meta.gameTypes}. Just don&apos;t be surprised when &ldquo;one more game&rdquo; turns into ten!
           </p>
         </div>
 
@@ -136,7 +136,7 @@ function CategoryView({ meta, topGames }: { meta: CategoryMeta; topGames: Game[]
       {sorted.length > 0 && (
         <div>
           <h2 className="text-xl font-extrabold mb-1" style={{ color: "#fff7ed" }}>
-            Most popular {meta.label.toLowerCase()} on Mythri Games
+            Most popular {meta.label.toLowerCase()} on Mazaa Games
           </h2>
           <p className="text-sm mb-5" style={{ color: "rgba(255,255,255,0.45)" }}>
             Here are the <strong style={{ color: "#fff7ed" }}>{sorted.length} most popular {meta.label.toLowerCase()}</strong> right now.
@@ -144,11 +144,11 @@ function CategoryView({ meta, topGames }: { meta: CategoryMeta; topGames: Game[]
           <ul className="space-y-2">
             {sorted.map((g) => (
               <li key={g.slug} className="flex items-center gap-3">
-                <span style={{ color: "#f97316" }} className="text-sm">•</span>
+                <span style={{ color: "#ff9800" }} className="text-sm">•</span>
                 <Link
                   href={`/games/${g.slug}`}
                   className="text-sm font-bold hover:underline"
-                  style={{ color: "#fb923c" }}
+                  style={{ color: "#ffa726" }}
                 >
                   {g.title}
                 </Link>
@@ -195,7 +195,7 @@ function CategoryView({ meta, topGames }: { meta: CategoryMeta; topGames: Game[]
                   background: i % 2 === 0 ? "rgba(255,255,255,0.02)" : "transparent",
                 }}
               >
-                <span className="text-sm font-bold" style={{ color: "#fb923c" }}>
+                <span className="text-sm font-bold" style={{ color: "#ffa726" }}>
                   {entry.title}
                 </span>
                 <span className="text-sm leading-relaxed" style={{ color: "rgba(255,255,255,0.5)" }}>
@@ -239,7 +239,7 @@ function GenericView({ games }: { games: Game[] }) {
                 >
                   <span
                     className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-extrabold shrink-0"
-                    style={{ background: i === 0 ? "#f97316" : "rgba(255,255,255,0.1)", color: i === 0 ? "#fff" : "rgba(255,255,255,0.5)" }}
+                    style={{ background: i === 0 ? "#ff9800" : "rgba(255,255,255,0.1)", color: i === 0 ? "#fff" : "rgba(255,255,255,0.5)" }}
                   >
                     {i + 1}
                   </span>
@@ -270,7 +270,7 @@ function GenericView({ games }: { games: Game[] }) {
             <ul className="space-y-4">
               {exclusives.map((g) => (
                 <li key={g.slug}>
-                  <Link href={`/games/${g.slug}`} className="font-bold text-sm mb-0.5 hover:underline inline-block" style={{ color: "#fb923c" }}>
+                  <Link href={`/games/${g.slug}`} className="font-bold text-sm mb-0.5 hover:underline inline-block" style={{ color: "#ffa726" }}>
                     {g.title}:
                   </Link>
                   <p className="text-sm leading-relaxed" style={{ color: "rgba(255,255,255,0.5)" }}>{truncate(g.description, 140)}</p>
@@ -344,7 +344,7 @@ export default function AboutSection({ activeMeta, topGames = [], allGames = [] 
       <div
         className="max-w-screen-2xl mx-auto px-8 md:px-12 lg:px-16 py-16 rounded-3xl space-y-0"
         style={{
-          background: "#6a4b3e",
+          background: "#3b1f78",
           border: "1px solid rgba(255,255,255,0.07)",
         }}
       >
@@ -354,28 +354,28 @@ export default function AboutSection({ activeMeta, topGames = [], allGames = [] 
           <GenericView games={allGames} />
         )}
 
-        {/* What is Mythri Games — always visible */}
+        {/* What is Mazaa Games — always visible */}
         <div
           className="rounded-2xl p-8 md:p-10 mt-16"
           style={{
-            background: "rgba(249,115,22,0.07)",
-            border: "1px solid rgba(249,115,22,0.18)",
+            background: "rgba(255,152,0,0.07)",
+            border: "1px solid rgba(255,152,0,0.18)",
           }}
         >
           <div className="mb-3"><OrangeLabel>About us</OrangeLabel></div>
           <div className="flex items-center gap-3 mb-4">
             <Icon icon="fluent-emoji:video-game" width={36} height={36} />
             <h2 className="text-2xl md:text-3xl font-extrabold" style={{ color: "#fff7ed" }}>
-              What is Mythri Games?
+              What is Mazaa Games?
             </h2>
           </div>
           <div className="space-y-3 max-w-3xl">
             <p className="text-sm leading-relaxed" style={{ color: "rgba(255,255,255,0.55)" }}>
-              Mythri Games is a platform where you can play free online games instantly in your browser. No installs, no downloads — just click and play on any device.
+              Mazaa Games is a platform where you can play free online games instantly in your browser. No installs, no downloads — just click and play on any device.
             </p>
             <p className="text-sm leading-relaxed" style={{ color: "rgba(255,255,255,0.55)" }}>
               Every game is tested and chosen to make sure it&apos;s worth your time. Each month, over{" "}
-              <span style={{ color: "#f97316" }} className="font-bold">100 million players</span>{" "}
+              <span style={{ color: "#ff9800" }} className="font-bold">100 million players</span>{" "}
               join to play, share, and find fun games on the web.
             </p>
           </div>
@@ -383,7 +383,7 @@ export default function AboutSection({ activeMeta, topGames = [], allGames = [] 
             <Link
               href="/games"
               className="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-bold transition-all duration-200 hover:-translate-y-0.5"
-              style={{ background: "linear-gradient(135deg, #f97316, #ea580c)", color: "#fff", boxShadow: "0 4px 16px rgba(249,115,22,0.3)" }}
+              style={{ background: "linear-gradient(135deg,#ff9800,#ff2975)", color: "#fff", boxShadow: "0 4px 16px rgba(255,152,0,0.3)" }}
             >
               Browse all games →
             </Link>

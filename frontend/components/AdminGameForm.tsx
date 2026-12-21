@@ -35,7 +35,7 @@ const emptyForm = {
   featured: false,
   rating: 0,
   plays: 0,
-  publisher: "Mythri Games",
+  publisher: "Mazaa Games",
   mobileCompatibility: [...MOBILE_PLATFORM_OPTIONS] as string[],
   genders: [...GENDER_OPTIONS] as string[],
   ageGroups: [...AGE_GROUP_OPTIONS] as string[],
@@ -93,7 +93,7 @@ export default function AdminGameForm({ isOpen, onClose, onSaved, editing }: Pro
         featured: editing.featured,
         rating: editing.rating,
         plays: editing.plays,
-        publisher: editing.publisher || "Mythri Games",
+        publisher: editing.publisher || "Mazaa Games",
         mobileCompatibility: editing.mobileCompatibility ?? [...MOBILE_PLATFORM_OPTIONS],
         genders: editing.genders ?? [...GENDER_OPTIONS],
         ageGroups: editing.ageGroups ?? [...AGE_GROUP_OPTIONS],
@@ -226,7 +226,7 @@ export default function AdminGameForm({ isOpen, onClose, onSaved, editing }: Pro
       featured: form.featured,
       rating: Number(form.rating) || 0,
       plays: Number(form.plays) || 0,
-      publisher: form.publisher.trim() || "Mythri Games",
+      publisher: form.publisher.trim() || "Mazaa Games",
       mobileCompatibility: form.mobileCompatibility,
       genders: form.genders,
       ageGroups: form.ageGroups,
@@ -256,7 +256,7 @@ export default function AdminGameForm({ isOpen, onClose, onSaved, editing }: Pro
         className="panel-card w-full max-w-lg rounded-2xl relative flex flex-col"
         style={{
           background: "var(--p-modal)",
-          border: "1px solid rgba(249,115,22,0.3)",
+          border: "1px solid rgba(255,152,0,0.3)",
           maxHeight: "min(600px, 85vh)",
         }}
       >
@@ -370,7 +370,7 @@ export default function AdminGameForm({ isOpen, onClose, onSaved, editing }: Pro
                     <div className="w-full h-1.5 rounded-full overflow-hidden" style={{ background: "var(--p-subtle-2)" }}>
                       <div
                         className="h-full transition-all"
-                        style={{ width: `${zipProgress}%`, background: "linear-gradient(135deg,#f97316,#ea580c)" }}
+                        style={{ width: `${zipProgress}%`, background: "linear-gradient(135deg,#ff9800,#ff2975)" }}
                       />
                     </div>
                   )}
@@ -389,7 +389,7 @@ export default function AdminGameForm({ isOpen, onClose, onSaved, editing }: Pro
                         type="button"
                         onClick={() => setShowChecks((v) => !v)}
                         className="text-xs font-bold cursor-pointer"
-                        style={{ color: "#f97316" }}
+                        style={{ color: "#ff9800" }}
                       >
                         {showChecks ? "Hide details" : "Show details"}
                       </button>
@@ -709,7 +709,7 @@ export default function AdminGameForm({ isOpen, onClose, onSaved, editing }: Pro
             disabled={saving || uploading || zipBusy || videoProgress !== null}
             className="w-full py-3 rounded-xl font-semibold text-sm text-white transition-all mt-2 cursor-pointer disabled:cursor-not-allowed"
             style={{
-              background: saving || uploading || zipBusy ? "#7a3300" : "linear-gradient(135deg,#f97316,#ea580c)",
+              background: saving || uploading || zipBusy ? "#3d1a8a" : "linear-gradient(135deg,#ff9800,#ff2975)",
               opacity: saving || uploading || zipBusy ? 0.7 : 1,
             }}
           >
@@ -748,7 +748,7 @@ function CheckboxGroup({
               className="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-colors"
               style={
                 active
-                  ? { background: "rgba(249,115,22,0.18)", color: "#f97316", border: "1px solid rgba(249,115,22,0.4)" }
+                  ? { background: "rgba(255,152,0,0.18)", color: "#ff9800", border: "1px solid rgba(255,152,0,0.4)" }
                   : { background: "var(--p-subtle)", color: "var(--p-text-4)", border: "1px solid var(--p-input-border)" }
               }
             >

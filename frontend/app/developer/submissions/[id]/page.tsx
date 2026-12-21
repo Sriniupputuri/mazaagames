@@ -123,7 +123,7 @@ export default function SubmissionEditor() {
                 key={t.id}
                 onClick={() => setTab(t.id)}
                 className="flex-1 min-w-max px-3 py-2 rounded-lg text-sm font-bold cursor-pointer whitespace-nowrap"
-                style={tab === t.id ? { background: "linear-gradient(135deg,#f97316,#ea580c)", color: "#fff" } : { color: "var(--p-text-3)" }}
+                style={tab === t.id ? { background: "linear-gradient(135deg,#ff9800,#ff2975)", color: "#fff" } : { color: "var(--p-text-3)" }}
               >
                 {t.done ? "✓ " : ""}{t.label}
               </button>
@@ -390,7 +390,7 @@ function BuildTab({
               </span>
               {progress !== null && (
                 <div className="w-full max-w-sm h-1.5 rounded-full overflow-hidden" style={{ background: "var(--p-subtle-2)" }}>
-                  <div className="h-full transition-all" style={{ width: `${progress}%`, background: "linear-gradient(135deg,#f97316,#ea580c)" }} />
+                  <div className="h-full transition-all" style={{ width: `${progress}%`, background: "linear-gradient(135deg,#ff9800,#ff2975)" }} />
                 </div>
               )}
             </div>
@@ -487,7 +487,7 @@ function SubmitTab({
         ) : (
           <div className="space-y-3">
             {blockers.length > 0 ? (
-              <div className="rounded-xl px-4 py-3" style={{ background: "rgba(251,191,36,0.08)", border: "1px solid rgba(251,191,36,0.3)" }}>
+              <div className="rounded-xl px-4 py-3" style={{ background: "rgba(255,41,117,0.08)", border: "1px solid rgba(251,191,36,0.3)" }}>
                 <p className="text-sm font-bold mb-1" style={{ color: "var(--p-amber)" }}>Before you can submit:</p>
                 <ul className="text-sm list-disc pl-5 space-y-0.5" style={{ color: "var(--p-text-2)" }}>
                   {blockers.map((b) => <li key={b}>{b}</li>)}

@@ -3,55 +3,54 @@
 :root {
   --orange-50:  #fff7ed;
   --orange-100: #ffedd5;
-  --orange-300: #fdba74;
-  --orange-400: #fb923c;
-  --orange-500: #f97316;
-  --orange-600: #ea580c;
-  --orange-700: #c2410c;
-  --orange-800: #9a3412;
+  --orange-300: #ffcc80;
+  --orange-400: #ffa726;
+  --orange-500: #ff9800;
+  --orange-600: #e65100;
+  --orange-700: #e65100;
+  --orange-800: #bf360c;
   --amber-400:  #fbbf24;
   --amber-500:  #f59e0b;
-  --dark-bg:    #0c0500;
-  --dark-card:  #1a0900;
-  --dark-border:#2d1600;
+  --dark-bg:    #0b0021;
+  --dark-card:  #160042;
+  --dark-border:#2a0a6b;
   --text-primary: #fff7ed;
   --text-secondary: #fed7aa;
-  --text-muted: #fb923c;
+  --text-muted: #ffa726;
 }
 
 /* ─── Admin panel & developer portal theme ───
-   Same look as the public portal: light cream pages with white cards and
-   dark-brown text (default), and dark brown chrome like the portal navbar
-   (anything inside .panel-dark, e.g. the admin sidebar). Components use these
-   variables, so one component renders correctly in either area. Portaled
-   menus/modals render in <body>, so they get the light values. */
+   Purple theme: pages show the site's purple faceted background, with glassy
+   cards and light text (default). .panel-dark is the darker chrome (admin
+   sidebar, developer header). Components use these variables, so one
+   component renders correctly in either area. */
 :root {
-  --p-bg: transparent;                       /* lets the portal's animated background show */
-  --p-text: #1a0900;
-  --p-text-2: rgba(26, 9, 0, 0.78);
-  --p-text-3: rgba(26, 9, 0, 0.58);
-  --p-text-4: rgba(26, 9, 0, 0.42);
-  --p-faint: #78716c;
-  --p-card: rgba(255, 255, 255, 0.88);
-  --p-card-border: rgba(26, 9, 0, 0.08);
-  --p-card-shadow: 0 4px 24px rgba(0, 0, 0, 0.08);
-  --p-subtle: rgba(26, 9, 0, 0.04);
-  --p-subtle-2: rgba(26, 9, 0, 0.09);
-  --p-field: rgba(255, 255, 255, 0.95);
-  --p-input-border: rgba(26, 9, 0, 0.15);
-  --p-input-text: #1a0900;
-  --p-modal: #5f4236;
-  --p-menu: #4e3428;
-  --p-green: #16a34a;
-  --p-amber: #d97706;
-  --p-blue: #2563eb;
-  --p-purple: #9333ea;
-  --p-red: #dc2626;
-  --p-orange: #ea580c;
+  --p-bg: transparent;                       /* lets the site's purple background show */
+  --p-text: #fff7ed;
+  --p-text-2: rgba(255, 247, 237, 0.8);
+  --p-text-3: rgba(255, 247, 237, 0.62);
+  --p-text-4: rgba(255, 247, 237, 0.45);
+  --p-faint: #a5a3c9;
+  --p-card: rgba(255, 255, 255, 0.08);
+  --p-card-border: rgba(255, 255, 255, 0.12);
+  --p-card-shadow: 0 4px 24px rgba(0, 0, 0, 0.25);
+  --p-subtle: rgba(255, 255, 255, 0.05);
+  --p-subtle-2: rgba(255, 255, 255, 0.1);
+  --p-field: rgba(255, 255, 255, 0.08);
+  --p-input-border: rgba(255, 255, 255, 0.18);
+  --p-input-text: #ffffff;
+  --p-modal: #2a1259;
+  --p-menu: #1a0645;
+  --p-green: #4ade80;
+  --p-amber: #fbbf24;
+  --p-blue: #60a5fa;
+  --p-purple: #c084fc;
+  --p-red: #f87171;
+  --p-orange: #ffcc80;
 }
 
 .panel-dark {
-  --p-bg: rgba(12, 5, 0, 0.88);              /* same as the portal footer */
+  --p-bg: rgba(11,0,33, 0.88);              /* same as the portal footer */
   --p-text: #fff7ed;
   --p-text-2: rgba(255, 247, 237, 0.78);
   --p-text-3: rgba(255, 247, 237, 0.6);
@@ -65,17 +64,17 @@
   --p-field: rgba(255, 255, 255, 0.08);
   --p-input-border: rgba(255, 255, 255, 0.15);
   --p-input-text: #ffffff;
-  --p-modal: #150900;
-  --p-menu: #1c0d02;
+  --p-modal: #0f0030;
+  --p-menu: #1a0645;
   --p-green: #4ade80;
   --p-amber: #fbbf24;
   --p-blue: #60a5fa;
   --p-purple: #c084fc;
   --p-red: #f87171;
-  --p-orange: #fdba74;
+  --p-orange: #ffcc80;
 }
 
-/* Cards, popups and dropdown menus: the portal's "What is Mythri Games?" look —
+/* Cards, popups and dropdown menus: the portal's "What is Mazaa Games?" look —
    dark brown on the cream page, light text inside, orange-tinted inner rows. */
 .panel-card {
   --p-text: #fff7ed;
@@ -83,10 +82,10 @@
   --p-text-3: rgba(255, 255, 255, 0.55);
   --p-text-4: rgba(255, 255, 255, 0.4);
   --p-faint: rgba(255, 255, 255, 0.45);
-  --p-card: #6a4b3e;                         /* solid, so the faceted background does not show through */
+  --p-card: #3b1f78;                         /* solid, so the faceted background does not show through */
   --p-card-border: rgba(255, 255, 255, 0.07);
-  --p-card-shadow: 0 4px 24px rgba(26, 9, 0, 0.12);
-  --p-subtle: rgba(249, 115, 22, 0.07);      /* inner rows: the About box's orange tint */
+  --p-card-shadow: 0 4px 24px rgba(22,0,66, 0.12);
+  --p-subtle: rgba(255,152,0, 0.07);      /* inner rows: the About box's orange tint */
   --p-subtle-2: rgba(255, 255, 255, 0.1);
   --p-field: rgba(255, 255, 255, 0.08);
   --p-input-border: rgba(255, 255, 255, 0.15);
@@ -96,12 +95,12 @@
   --p-blue: #60a5fa;
   --p-purple: #c084fc;
   --p-red: #f87171;
-  --p-orange: #fdba74;
+  --p-orange: #ffcc80;
 }
 
 /* Dark chrome surfaces (admin sidebar, developer header): footer glass look */
 .panel-glass {
-  background: rgba(12, 5, 0, 0.88);
+  background: rgba(11,0,33, 0.88);
   backdrop-filter: blur(20px);
 }
 
@@ -110,7 +109,7 @@
 html { scroll-behavior: smooth; }
 
 body {
-  background-color: #fff8f4;
+  background-color: #160042; /* logo purple, behind the faceted background */
   color: var(--text-primary);
   font-family: var(--font-nunito, "Nunito"), system-ui, -apple-system, sans-serif;
   min-height: 100vh;
@@ -135,7 +134,7 @@ body {
 
 /* ─── Gradient text (white → amber → orange) ─── */
 .gradient-text {
-  background: linear-gradient(135deg, #fff 0%, #fbbf24 60%, #f97316 100%);
+  background: linear-gradient(135deg, #fff 0%, #ff9800 55%, #ff2975 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -239,13 +238,13 @@ body {
 
 /* ─── Navbar glass ─── */
 .nav-glass {
-  background: rgba(12, 5, 0, 0.80);
+  background: rgba(11,0,33, 0.80);
   backdrop-filter: blur(20px);
 }
 
 /* ─── Card hover ring ─── */
 .card-ring:hover {
-  box-shadow: 0 0 0 3px #f97316, 0 8px 32px rgba(0,0,0,0.45);
+  box-shadow: 0 0 0 3px #ff9800, 0 8px 32px rgba(0,0,0,0.45);
 }
 
 /* ─── iFrame game player ─── */
@@ -257,14 +256,14 @@ body {
 
 /* ─── Button ─── */
 .btn-orange {
-  background: linear-gradient(135deg, #f97316, #ea580c);
+  background: linear-gradient(135deg,#ff9800,#ff2975);
   color: white;
   transition: all 0.2s ease;
 }
 .btn-orange:hover {
-  background: linear-gradient(135deg, #fb923c, #f97316);
+  background: linear-gradient(135deg, #ffa726, #ff9800);
   transform: translateY(-1px);
-  box-shadow: 0 4px 16px rgba(249,115,22,0.5);
+  box-shadow: 0 4px 16px rgba(255,152,0,0.5);
 }
 
 /* ─── Bubble games screen (/bubbles) ─── */
@@ -289,6 +288,42 @@ body {
   animation-timing-function: ease-in-out;
   animation-iteration-count: infinite;
 }
+/* Motion animates this layer: pop-in, hover wobble, press (see usePopIn in BubbleField.tsx) */
+.bubble-pop {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* The logo's three pink marks: pop out over the top-right of the hovered bubble (BubbleSparks) */
+.bubble-sparks {
+  position: absolute;
+  /* just above the rim, over the bubble's top-right, like the marks over the logo's M */
+  left: 66%;
+  bottom: 88%;
+  width: 30%;
+  /* tilted to follow the curve of the bubble, so the lowest mark clears the rim too */
+  transform: rotate(14deg);
+  transform-origin: 0% 100%;
+  height: auto;
+  overflow: visible;
+  pointer-events: none;
+}
+.bubble-sparks g {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  opacity: 0;
+  transform: scale(0.4);
+  transition: opacity 0.15s ease, transform 0.28s cubic-bezier(.34, 1.56, .64, 1);
+}
+.bubble:hover .bubble-sparks g,
+.bubble.is-active .bubble-sparks g,
+.bubble:focus-visible .bubble-sparks g {
+  opacity: 1;
+  transform: scale(1);
+  transition-delay: calc(var(--k) * 50ms);
+}
 .bubble:hover,
 .bubble.is-active,
 .bubble:focus-visible { z-index: 5; outline: none; }
@@ -303,8 +338,8 @@ body {
   height: 100%;
   border-radius: 9999px;
   overflow: hidden;
-  /* no rim: just the image with a soft drop shadow */
-  box-shadow: 0 6px 14px rgba(20, 30, 50, 0.22);
+  /* thin logo-purple outline outside the coloured rim, plus a soft drop shadow */
+  box-shadow: 0 0 0 1.5px #160042, 0 6px 14px rgba(0, 0, 0, 0.35);
   transition: transform 0.22s cubic-bezier(.34, 1.56, .64, 1), box-shadow 0.22s ease;
 }
 .bubble:hover .bubble-inner,
@@ -312,7 +347,7 @@ body {
 .bubble:focus-visible .bubble-inner {
   /* grows a little; lifted above the blur layer so overlapping neighbours is fine */
   transform: scale(var(--hover-scale, 1.04));
-  box-shadow: 0 14px 30px rgba(20, 30, 50, 0.4);
+  box-shadow: 0 0 0 1.5px #160042, 0 14px 30px rgba(0, 0, 0, 0.5);
 }
 
 /* glossy highlight + inner edge shading */
@@ -323,6 +358,8 @@ body {
   pointer-events: none;
   background:
     radial-gradient(circle at 32% 24%, rgba(255, 255, 255, 0.7) 0%, rgba(255, 255, 255, 0.15) 18%, transparent 34%);
+  /* orange or pink rim, set per bubble in BubbleField.tsx */
+  box-shadow: inset 0 0 0 var(--rim-w, 3px) var(--rim, #ff9800);
 }
 
 .bubble-title {
@@ -348,26 +385,28 @@ body {
 .bubble.is-active .bubble-title,
 .bubble:focus-visible .bubble-title { opacity: 1; transform: translateY(0); }
 
+/* Logo bubble: cream centre disc of the dial, with the Mazaa Games logo */
 .bubble-counter {
   border-radius: 9999px;
   /* above the hovered bubble (40) and its card (50): nothing ever covers the counter */
   z-index: 60;
-  /* No fill: only the Mythri Games logo shows, over the frosted halo */
-  background: transparent;
+  background: radial-gradient(circle at 38% 22%, #fff5f9 0%, #ffe0ec 45%, #ffc2d8 100%);
+  box-shadow:
+    inset 0 3px 8px rgba(255, 255, 255, 0.9),
+    inset 0 -10px 24px rgba(255, 41, 117, 0.18);
 }
 
-/* Frosted see-through ring around the counter: bubbles drifting under it show
-   through softly, so they read as passing behind the counter. */
+/* The dial: a plain cream wheel around the logo bubble; the icon links sit on it. */
 .bubble-counter-halo {
   border-radius: 9999px;
   z-index: 59;
   pointer-events: none;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.18) 80%, rgba(255, 255, 255, 0.4) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.55);
-  backdrop-filter: blur(5px);
-  box-shadow: 0 -8px 30px rgba(30, 35, 140, 0.15);
+  background: radial-gradient(circle at 50% 30%, #ff9cbd 0%, #ff7aa6 55%, #ff5c93 100%);
+  box-shadow:
+    inset 0 8px 30px rgba(255, 255, 255, 0.3),
+    0 0 0 2px rgba(255, 255, 255, 0.35),
+    0 -10px 40px rgba(255, 41, 117, 0.35);
 }
-
 /* Hover focus: one fixed layer dims everything behind the hovered bubble */
 .bubble-focus-blur {
   position: fixed;
@@ -417,35 +456,149 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .bubble-bob { animation: none; }
   .bubble-details { animation: none; }
+  .bubble-rotor, .bubble-rotor-slot { transition: none; }
 }
 
 /* Action bubbles (Sign in / Search) beside the logo bubble on /bubbles (BubbleActions.tsx) */
-.bubble-action {
-  z-index: 61;
+/* Rotary dial: transparent wheel over the cream ring that carries the icons and
+   rolls like an old telephone dial. Below the logo disc (60), so the logo stays clickable;
+   round, so only the ring itself catches drags. */
+.bubble-dial {
+  z-index: 59;
   border-radius: 9999px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  color: #9a3412;
-  font-weight: 800;
-  line-height: 1;
-  /* No fill: the same frosted, see-through look as the logo bubble's halo */
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.18) 70%, rgba(255, 255, 255, 0.4) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.55);
-  backdrop-filter: blur(5px);
-  -webkit-backdrop-filter: blur(5px);
-  transition: transform 0.2s ease, box-shadow 0.2s ease, color 0.2s ease;
+  transform: translateX(-50%);
+  /* Only the round rotor inside catches the pointer, not the square box's corners. */
+  pointer-events: none;
 }
-.bubble-action:hover,
-.bubble-action-active {
-  transform: translateY(-3px) scale(1.06);
-  color: #c2410c;
-  box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.45);
+.bubble-rotor {
+  pointer-events: auto;
+  border-radius: 9999px;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+  transition: transform 0.45s cubic-bezier(.2, .9, .3, 1.15);
+}
+.bubble-rotor.is-dragging { cursor: grabbing; transition: none; }
+.bubble-rotor-slot {
+  position: absolute;
+  transition: transform 0.45s cubic-bezier(.2, .9, .3, 1.15);
+}
+.bubble-rotor.is-dragging .bubble-rotor-slot { transition: none; }
+.bubble-rotor-pop { width: 100%; height: 100%; }
+/* The hovered / focused hole comes to the front, so its label isn't hidden under the next hole. */
+.bubble-rotor-slot:hover,
+.bubble-rotor-slot:focus-within { z-index: 1; }
+.bubble-rotor.no-anim, .bubble-rotor.no-anim .bubble-rotor-slot { transition: none; }
+.bubble-rotor.no-anim { visibility: hidden; }
+
+/* Genre ring: a second, darker cream ring that opens around the dial, under it,
+   with each genre in a sunken finger hole like the numbers on a telephone dial. */
+.bubble-dial.is-genres {
+  z-index: 58;
+  background: radial-gradient(circle, #ff2975 0%, #ec1f66 70%, #d61a5c 100%);
+  box-shadow:
+    inset 0 6px 24px rgba(255, 255, 255, 0.18),
+    0 0 0 2px rgba(255, 255, 255, 0.25),
+    0 -10px 40px rgba(255, 41, 117, 0.4);
+  transform-origin: 50% 50%;
+  /* opens and closes with Motion: see the genre ring in BubbleActions.tsx */
+}
+.bubble-dial.is-genres .bubble-action-plain {
+  background: radial-gradient(circle at 50% 35%, #ffffff 0%, #ffe6ef 100%);
+  box-shadow:
+    inset 0 3px 6px rgba(22, 0, 66, 0.3),
+    0 1px 0 rgba(255, 255, 255, 0.5);
+}
+.bubble-dial.is-genres .bubble-action-plain.is-active {
+  box-shadow:
+    inset 0 3px 6px rgba(22, 0, 66, 0.3),
+    0 0 0 3px #ff9800;
 }
 
-/* Search pill that opens above the logo bubble */
+/* Genre holes are light pink, so their icons stay purple when hovered or chosen */
+.bubble-dial.is-genres .bubble-action-plain:hover,
+.bubble-dial.is-genres .bubble-action-plain.is-active { color: #160042; }
+
+/* Icon on the dial: just the icon, no fill or outline */
+.bubble-action-plain {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 9999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #160042; /* logo purple */
+  -webkit-user-drag: none;
+  border: none;
+  background: none;
+  outline: none;
+  transition: transform 0.18s ease, color 0.18s ease;
+}
+.bubble-action-plain > svg { width: 56%; height: 56%; }
+.bubble-action-plain:hover,
+.bubble-action-plain:focus-visible,
+.bubble-action-plain.is-active {
+  transform: scale(1.08);
+  color: #160042;
+}
+
+/* Name of a dial icon, shown in a small pill above it on hover / keyboard focus */
+.bubble-action-label {
+  position: absolute;
+  bottom: calc(100% + 2px);
+  left: 50%;
+  transform: translate(-50%, 4px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  /* Trim the font's built-in space above capitals and below the baseline, so the
+     padding is the whole gap and the text sits dead centre in the pill. */
+  padding: 6px 10px;
+  border-radius: 9999px;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0;
+  text-box: trim-both cap alphabetic;
+  color: #fff;
+  background: #3b1f78;
+  box-shadow: 0 3px 8px rgba(40,10,100, 0.3);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+/* Hover labels only where there is a real mouse: a phone keeps :hover after a tap,
+   which would leave the label stuck over the icons. */
+@media (hover: hover) {
+  .bubble-action-plain:hover .bubble-action-label {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+.bubble-action-plain:focus-visible .bubble-action-label {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+.bubble-rotor.is-dragging .bubble-action-label { opacity: 0; }
+
+/* Home page ad (HomeAd.tsx): fixed over the bubbles, which move out of its way.
+   Above hovered bubbles (40), under the dial and the logo bubble (58-62). */
+.home-ad {
+  z-index: 55;
+  gap: 2px;
+}
+.home-ad-label {
+  height: 14px;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+/* Search pill that opens above the logo bubble (pink-dial theme) */
 .bubble-search {
   z-index: 62;
   display: flex;
@@ -453,9 +606,9 @@ body {
   gap: 10px;
   padding: 10px 14px;
   border-radius: 9999px;
-  color: #23258f;
+  color: #160042;
   background: rgba(255, 255, 255, 0.92);
-  border: 2px solid rgba(59, 63, 209, 0.35);
+  border: 2px solid rgba(255, 41, 117, 0.35);
   box-shadow: 0 10px 30px rgba(30, 35, 140, 0.25);
   backdrop-filter: blur(10px);
 }
@@ -466,8 +619,76 @@ body {
   background: transparent;
   outline: none;
   font-weight: 700;
-  color: #1a0900;
+  color: #160042;
 }
-.bubble-search input::placeholder { color: rgba(26, 9, 0, 0.4); }
+.bubble-search input::placeholder { color: rgba(22,0,66, 0.4); }
 .bubble-search button { color: rgba(35, 37, 143, 0.6); }
-.bubble-search button:hover { color: #23258f; }
+.bubble-search button:hover { color: #160042; }
+
+/* Pop-up that opens out of the logo bubble (Profile, About) instead of opening a new page.
+   Static styles only: its animation (morphing out of the logo bubble) is Motion, in DialPopup.tsx. */
+.dial-popup {
+  z-index: 62;
+  display: flex;
+  flex-direction: column;
+  border-radius: 1.75rem;
+  border: 2px solid rgba(255, 41, 117, 0.45);
+  outline: none;
+}
+.dial-popup-facet {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 100%, #ffc2d8 0%, #ffe0ec 45%, #fff5f9 100%);
+}
+/* .dial-popup-backdrop and the bubble burst (shine, splash) are styled inline in DialPopup.tsx */
+
+.dial-popup-body {
+  overflow-y: auto;
+  padding: 18px;
+  overscroll-behavior: contain;
+  /* keeps scrolled content inside the rounded corners */
+  border-radius: inherit;
+  /* still scrolls, but without the browser's scrollbar */
+  scrollbar-width: none;
+}
+.dial-popup-body::-webkit-scrollbar { display: none; }
+.dial-popup-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 1;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 9999px;
+  color: rgba(22,0,66, 0.55);
+  background: rgba(255, 255, 255, 0.8);
+}
+.dial-popup-close:hover { color: #160042; background: #fff; }
+.dial-popup-card {
+  border-radius: 0.85rem;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(0, 0, 0, 0.06);
+}
+.dial-popup-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 14px;
+  border-radius: 9999px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: #160042;
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+.dial-popup-btn:hover { transform: translateY(-1px); }
+.dial-popup-btn.is-primary {
+  color: #fff;
+  border-color: #ff9800;
+  background: linear-gradient(135deg,#ff9800,#ff2975);
+}

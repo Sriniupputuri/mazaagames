@@ -68,7 +68,7 @@ export default function AuthModal({ isOpen, onClose }: Props) {
     >
       <div
         className="w-full max-w-md rounded-2xl p-6 relative"
-        style={{ background: "rgba(12,5,0,0.97)", border: "1px solid rgba(249,115,22,0.3)", backdropFilter: "blur(20px)" }}
+        style={{ background: "rgba(11,0,33,0.97)", border: "1px solid rgba(255,152,0,0.3)", backdropFilter: "blur(20px)" }}
       >
         {/* Close */}
         <button
@@ -85,7 +85,7 @@ export default function AuthModal({ isOpen, onClose }: Props) {
         <div className="text-center mb-6">
           <span className="text-3xl">🎮</span>
           <h2 className="text-xl font-bold mt-2 text-white">
-            {mode === "login" ? "Welcome back" : "Join Mythri Games"}
+            {mode === "login" ? "Welcome back" : "Join Mazaa Games"}
           </h2>
         </div>
 
@@ -97,7 +97,7 @@ export default function AuthModal({ isOpen, onClose }: Props) {
               onClick={() => { setMode(m); setError(""); }}
               className="flex-1 py-2 rounded-lg text-sm font-semibold capitalize transition-all cursor-pointer"
               style={{
-                background: mode === m ? "linear-gradient(135deg,#f97316,#ea580c)" : "transparent",
+                background: mode === m ? "linear-gradient(135deg,#ff9800,#ff2975)" : "transparent",
                 color: mode === m ? "#fff" : "rgba(255,255,255,0.5)",
               }}
             >
@@ -180,7 +180,7 @@ export default function AuthModal({ isOpen, onClose }: Props) {
             disabled={loading}
             className="w-full py-3 rounded-xl font-semibold text-sm text-white transition-all mt-2 cursor-pointer disabled:cursor-not-allowed"
             style={{
-              background: loading ? "#7a3300" : "linear-gradient(135deg,#f97316,#ea580c)",
+              background: loading ? "#3d1a8a" : "linear-gradient(135deg,#ff9800,#ff2975)",
               opacity: loading ? 0.7 : 1,
             }}
           >
@@ -193,7 +193,7 @@ export default function AuthModal({ isOpen, onClose }: Props) {
           <button
             onClick={() => { setMode(mode === "login" ? "register" : "login"); setError(""); }}
             className="font-medium cursor-pointer"
-            style={{ color: "#fb923c" }}
+            style={{ color: "#ffa726" }}
           >
             {mode === "login" ? "Sign up" : "Login"}
           </button>

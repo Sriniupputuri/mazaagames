@@ -102,7 +102,7 @@ export default function GamePlayer({ game }: GamePlayerProps) {
 
   const forceLandscape = fullscreen && useCssRotate && isPortraitMobile;
 
-  // Games uploaded to Mythri (our server or the R2 CDN) carry a small error reporter.
+  // Games uploaded to Mazaa (our server or the R2 CDN) carry a small error reporter.
   // It tells us when the game really finished loading, and about errors players hit.
   const gameId = game._id ?? game.id;
   const isHosted = isHostedGame(game.embedUrl);
@@ -219,7 +219,7 @@ export default function GamePlayer({ game }: GamePlayerProps) {
     return () => document.removeEventListener("securitypolicyviolation", handler);
   }, [game.embedUrl]);
 
-  const BG     = "rgba(12,5,0,0.95)";
+  const BG     = "rgba(11,0,33,0.95)";
   const BORDER = "1px solid rgba(255,255,255,0.08)";
 
   const aspectRatio = game.embedWidth && game.embedHeight
@@ -283,8 +283,8 @@ export default function GamePlayer({ game }: GamePlayerProps) {
           className="relative w-full"
           style={
             fullscreen
-              ? { background: "rgba(8,3,0,1)", flex: 1 }
-              : { background: "rgba(8,3,0,1)", aspectRatio }
+              ? { background: "rgba(7,0,22,1)", flex: 1 }
+              : { background: "rgba(7,0,22,1)", aspectRatio }
           }
         >
           {/* Floating exit control — bars are hidden while in fullscreen */}
@@ -308,11 +308,11 @@ export default function GamePlayer({ game }: GamePlayerProps) {
           {!loaded && (
             <div
               className="absolute inset-0 flex flex-col items-center justify-center gap-4 z-10"
-              style={{ background: "rgba(8,3,0,1)" }}
+              style={{ background: "rgba(7,0,22,1)" }}
             >
               <div
                 className="w-12 h-12 rounded-full border-4 animate-spin"
-                style={{ borderColor: "rgba(255,255,255,0.08)", borderTopColor: "#f97316" }}
+                style={{ borderColor: "rgba(255,255,255,0.08)", borderTopColor: "#ff9800" }}
               />
               <p className="text-sm font-medium" style={{ color: "#94a3b8" }}>
                 Loading {game.title}...
@@ -324,7 +324,7 @@ export default function GamePlayer({ game }: GamePlayerProps) {
           {loadFailed && !error && (
             <div
               className="absolute inset-0 flex flex-col items-center justify-center gap-3 z-10 px-6 text-center overflow-y-auto"
-              style={{ background: "rgba(8,3,0,1)" }}
+              style={{ background: "rgba(7,0,22,1)" }}
             >
               <span className="text-4xl">⚠️</span>
               <p className="text-base font-semibold" style={{ color: "#f1f5f9" }}>
@@ -352,7 +352,7 @@ export default function GamePlayer({ game }: GamePlayerProps) {
           {error && (
             <div
               className="absolute inset-0 flex flex-col items-center justify-center gap-4 z-10"
-              style={{ background: "rgba(8,3,0,1)" }}
+              style={{ background: "rgba(7,0,22,1)" }}
             >
               <span className="text-5xl">🚫</span>
               <p className="text-base font-semibold" style={{ color: "#f1f5f9" }}>
@@ -403,7 +403,7 @@ export default function GamePlayer({ game }: GamePlayerProps) {
           </div>
           <div className="flex-1 min-w-0">
             <p className="font-extrabold text-xs sm:text-sm lg:text-xs xl:text-sm text-white leading-tight truncate">{game.title}</p>
-            <p className="hidden sm:block lg:hidden xl:block text-xs font-medium" style={{ color: "#64748b" }}>by Mythri Games Studio</p>
+            <p className="hidden sm:block lg:hidden xl:block text-xs font-medium" style={{ color: "#64748b" }}>by Mazaa Games Studio</p>
           </div>
           <div className="flex items-center gap-1.5 sm:gap-3 lg:gap-1.5 xl:gap-3 shrink-0">
             {game._id && (

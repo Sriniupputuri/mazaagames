@@ -2,17 +2,32 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
+import { animate, useReducedMotion } from "motion/react";
 import { Game } from "@/types";
 import BubbleActions from "@/components/BubbleActions";
+import type { CategoryFilter } from "@/components/CategorySection";
+import type { ScreenRect } from "@/components/HomeAd";
 
 interface BubbleFieldProps {
   games: Game[];
   loading?: boolean;
   /** Called with the search text from the Search bubble. */
   onSearch?: (q: string) => void;
+  onGenre?: (filter: CategoryFilter | null, label: string) => void;
   /** Minimum field height, in screen heights. The field grows past this for big catalogs. */
   minScreens?: number;
+  /** A fixed box on screen (e.g. an ad) for the viewport width given. Bubbles are laid
+   *  out around it and shrink out of its way as they scroll past, like near the counter. */
+  keepClear?: (vw: number) => ScreenRect | null;
 }
+
+/** How far a circle's centre is from a box's nearest edge (0 if inside it). */
+const distToRect = (x: number, y: number, r: ScreenRect) => {
+  const dx = Math.max(r.x - x, 0, x - (r.x + r.w));
+  const dy = Math.max(r.y - y, 0, y - (r.y + r.h));
+  return Math.hypot(dx, dy);
+};
 
 interface Bubble {
   game: Game;
@@ -50,8 +65,37 @@ const HOVER_SCALE = 1.12;
 const CLEARANCE = 2 * BOB_PX + HOVER_GROW_PX + 2;
 /** Furthest a bubble drifts from its home spot while scrolling. */
 const MAX_OFFSET = 40;
-/** Width of the frosted, see-through halo around the counter bubble. */
-const COUNTER_HALO = 22;
+/** Width of the dial ring around the logo bubble (holds the Profile / Search buttons). */
+/** The logo's three pink "excitement" marks (copied from public/brand/mazaa-games-logo.svg,
+ *  in that file's own coordinates), shown over a bubble's top-right on hover. */
+const SPARK_OUTLINES = [
+  "M 291.99 187.85 C 290.43 187.62 287.83 187.07 287.76 186.96 C 287.71 186.89 286.72 186.35 285.56 185.77 C 278.16 182.07 276.79 179.63 270.14 158.40 C 269.45 156.21 268.50 153.25 268.02 151.82 C 266.38 146.91 263.09 136.02 262.37 133.11 C 260.62 126.08 261.21 119.45 263.99 115.09 C 268.05 108.71 273.24 105.27 282.81 102.62 C 286.59 101.57 295.07 101.18 298.91 101.87 C 300.93 102.23 303.98 102.95 304.56 103.19 C 304.75 103.26 305.59 103.59 306.44 103.92 C 318.16 108.38 323.29 117.86 321.13 131.03 C 320.75 133.37 319.31 141.87 318.52 146.46 C 318.12 148.78 317.69 151.30 317.57 152.06 C 317.45 152.82 317.23 154.17 317.09 155.07 C 316.94 155.96 316.72 157.28 316.60 157.99 C 316.48 158.71 316.33 159.66 316.27 160.10 C 316.14 161.16 315.53 164.63 314.64 169.28 C 312.92 178.31 310.25 182.21 303.23 185.97 C 302.50 186.36 301.89 186.74 301.89 186.82 C 301.89 186.89 301.55 186.99 301.12 187.05 C 300.70 187.11 299.42 187.34 298.28 187.56 C 296.34 187.93 293.42 188.07 291.99 187.85 Z",
+  "M 332.35 192.41 C 332.17 192.36 331.31 192.15 330.44 191.93 C 320.21 189.37 315.30 179.03 319.47 168.79 C 319.74 168.12 320.53 166.40 321.22 164.98 C 321.91 163.55 322.90 161.46 323.42 160.35 C 323.94 159.23 324.95 157.18 325.66 155.80 C 326.37 154.41 327.49 152.19 328.15 150.85 C 330.26 146.60 331.47 144.23 332.63 142.16 C 332.85 141.75 333.67 140.18 334.46 138.66 C 335.24 137.15 336.00 135.68 336.16 135.42 C 336.32 135.15 336.66 134.53 336.93 134.04 C 341.81 125.06 346.26 120.73 352.97 118.47 C 356.66 117.23 356.66 117.23 361.01 117.23 C 368.50 117.22 373.33 118.95 380.36 124.16 C 390.54 131.68 392.87 142.95 386.33 152.90 C 384.83 155.18 382.87 157.12 372.17 166.89 C 370.72 168.21 369.48 169.43 369.40 169.60 C 369.32 169.77 368.63 170.38 367.86 170.95 C 366.07 172.29 362.98 174.95 360.10 177.64 C 356.32 181.16 351.21 185.71 348.75 187.74 C 348.30 188.11 347.83 188.59 347.72 188.81 C 347.56 189.11 347.41 189.19 347.11 189.13 C 346.85 189.08 346.35 189.28 345.60 189.72 C 342.23 191.72 335.27 193.13 332.35 192.41 Z",
+  "M 360.53 208.47 C 354.95 207.57 350.85 204.50 348.22 199.25 C 346.66 196.13 346.43 190.85 347.77 188.77 C 347.97 188.45 348.19 188.01 348.26 187.79 C 349.20 184.78 353.46 180.66 360.23 176.23 C 363.30 174.22 366.08 172.30 367.85 170.98 C 368.69 170.35 369.67 169.71 370.03 169.54 C 370.39 169.38 371.41 168.77 372.30 168.18 C 378.56 164.07 385.61 161.83 390.43 162.44 C 403.83 164.11 412.59 176.88 408.66 189.01 C 406.61 195.33 401.89 199.03 392.49 201.67 C 388.34 202.84 379.52 205.01 372.95 206.49 C 371.39 206.84 369.40 207.33 368.08 207.70 C 365.69 208.35 362.08 208.73 360.53 208.47 Z",
+];
+const SPARK_FILLS = [
+  "M 292.15 180.00 C 285.42 178.93 283.56 175.59 276.39 151.71 C 275.78 149.69 275.06 147.36 274.78 146.54 C 272.84 140.76 269.90 130.24 269.56 127.89 C 268.33 119.32 273.81 112.86 284.52 110.25 C 299.91 106.50 313.59 113.21 313.59 124.50 C 313.59 125.79 312.33 135.70 312.05 136.63 C 312.01 136.77 311.87 137.57 311.74 138.42 C 311.27 141.50 310.57 145.52 310.25 147.06 C 310.05 148.00 309.82 149.40 309.19 153.69 C 309.11 154.27 308.89 155.51 308.71 156.45 C 308.20 159.15 307.92 160.65 307.67 162.13 C 306.01 172.08 305.33 174.35 303.43 176.41 C 300.89 179.15 296.19 180.64 292.15 180.00 Z",
+  "M 332.92 184.94 C 328.49 183.78 326.03 180.62 326.04 176.10 C 326.04 172.99 326.35 172.17 331.87 161.08 C 335.07 154.63 336.29 152.26 338.72 147.68 C 339.22 146.74 340.26 144.77 341.04 143.29 C 343.26 139.07 343.46 138.70 345.66 134.97 C 348.02 130.98 348.77 130.08 351.34 128.15 C 363.08 119.36 385.39 131.30 381.75 144.41 C 380.69 148.21 378.14 151.26 370.60 157.74 C 369.84 158.40 368.56 159.53 367.75 160.27 C 366.95 161.00 365.45 162.36 364.42 163.28 C 363.40 164.20 362.08 165.41 361.50 165.96 C 360.92 166.52 359.79 167.54 358.98 168.23 C 358.18 168.92 356.97 170.01 356.30 170.64 C 355.63 171.28 354.47 172.34 353.72 173.01 C 352.98 173.68 351.77 174.79 351.05 175.46 C 350.32 176.14 349.14 177.20 348.43 177.81 C 347.71 178.43 346.52 179.47 345.77 180.13 C 342.37 183.13 340.44 184.20 337.22 184.88 C 335.50 185.25 334.15 185.26 332.92 184.94 Z",
+  "M 361.04 200.79 C 357.33 200.23 354.30 196.09 354.97 192.48 C 355.54 189.41 357.44 187.43 363.86 183.18 C 365.11 182.35 367.28 180.91 368.68 179.98 C 370.08 179.05 371.80 177.93 372.50 177.49 C 373.19 177.05 374.46 176.24 375.31 175.70 C 382.09 171.31 385.63 169.90 389.26 170.14 C 399.14 170.79 405.50 183.76 399.03 190.07 C 396.28 192.75 395.54 193.02 380.18 196.97 C 367.26 200.30 363.20 201.11 361.04 200.79 Z",
+];
+/** Rim colour of bubble i: logo orange and pink, alternately. The marks use it too. */
+const rimColor = (i: number) => (i % 2 ? "#ff2975" : "#ff9800");
+
+function BubbleSparks({ color }: { color: string }) {
+  return (
+    <svg className="bubble-sparks" viewBox="258 98 158 114" aria-hidden>
+      {SPARK_FILLS.map((fill, k) => (
+        <g key={k} style={{ "--k": k } as React.CSSProperties}>
+          <path d={SPARK_OUTLINES[k]} fill="#160042" fillRule="evenodd" />
+          <path d={fill} fill={color} fillRule="evenodd" />
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+// At least 40px, so the finger holes still fit in the ring on a phone.
+export const counterHalo = (counterR: number) => Math.max(40, Math.round(counterR * 0.42));
 
 /**
  * Lays the bubbles out and decides how tall the field must be: tall enough
@@ -63,6 +107,7 @@ function layoutBubbles(
   width: number,
   viewportH: number,
   minHeight: number,
+  clear: ScreenRect | null = null,
 ): { bubbles: Bubble[]; height: number } {
   if (!games.length || width < 50 || viewportH < 50) return { bubbles: [], height: minHeight };
 
@@ -96,10 +141,10 @@ function layoutBubbles(
 
   // Kept clear: the top-left corner (fixed site logo card) and a bottom-centre
   // notch so the last row isn't hidden behind the counter at the end of the scroll.
-  const counterR = Math.max(90, Math.min(width, viewportH) * 0.24);
+  const counterR = Math.max(70, Math.min(width, viewportH) * 0.17);
   const obstacles = [
     { x: 44, y: 44, r: 68 },
-    { x: width / 2, y: height + counterR * 0.15, r: counterR + COUNTER_HALO + 6 },
+    { x: width / 2, y: height + counterR * 0.15, r: counterR + counterHalo(counterR) + 6 },
   ];
 
   // Tiny tolerance so a bubble placed exactly touching its neighbours'
@@ -113,6 +158,7 @@ function layoutBubbles(
       const m = r + o.r + gap - EPS;
       if (dx * dx + dy * dy < m * m) return false;
     }
+    if (clear && distToRect(x, y, clear) < r + gap - EPS) return false;
     const band = Math.floor(y / bandH);
     for (let k = band - 1; k <= band + 1; k++) {
       for (const b of bands.get(k) ?? []) {
@@ -294,6 +340,7 @@ function useScrollFloat(
   height: number,
   field: React.RefObject<HTMLElement | null>,
   counterR: number,
+  keepClear?: (vw: number) => ScreenRect | null,
 ) {
   useEffect(() => {
     if (!bubbles.length) return;
@@ -411,7 +458,10 @@ function useScrollFloat(
       const vh = document.documentElement.clientHeight;
       const cx = vw / 2 - (fr?.left ?? 0);
       const cy = vh + counterR * 0.15 - (fr?.top ?? 0);
-      const keepOut = counterR + COUNTER_HALO + 8;
+      const keepOut = counterR + counterHalo(counterR) + 8;
+      // The fixed box (ad), moved into field coordinates.
+      const box = fr && keepClear?.(vw);
+      const boxF = box ? { ...box, x: box.x - fr.left, y: box.y - fr.top } : null;
 
       for (let i = 0; i < bubbles.length; i++) {
         const s = state[i];
@@ -429,6 +479,10 @@ function useScrollFloat(
         if (fr && Math.abs(ddy) < keepOut + reach && Math.abs(ddx) < keepOut + reach) {
           const room = Math.sqrt(ddx * ddx + ddy * ddy) - keepOut;
           k = Math.max(0, Math.min(1, room / reach));
+        }
+        if (boxF) {
+          const room = distToRect(b.x + s.ox, b.y + s.oy, boxF) - 8;
+          if (room < reach) k = Math.min(k, Math.max(0, room / reach));
         }
         el.style.transform =
           `translate3d(${s.ox.toFixed(2)}px, ${s.oy.toFixed(2)}px, 0)` + (k < 1 ? ` scale(${k.toFixed(3)})` : "");
@@ -457,7 +511,7 @@ function useScrollFloat(
       window.removeEventListener("resize", onScroll);
       cancelAnimationFrame(raf);
     };
-  }, [bubbles, nodes, width, height, field, counterR]);
+  }, [bubbles, nodes, width, height, field, counterR, keepClear]);
 }
 
 interface HoverState {
@@ -571,6 +625,7 @@ function BubbleDetails({
   game,
   rect,
   counterR,
+  avoid,
   onEnter,
   onLeave,
 }: {
@@ -578,17 +633,13 @@ function BubbleDetails({
   rect: DOMRect;
   /** Radius of the counter bubble at the bottom of the screen; the card never covers it. */
   counterR: number;
+  /** A fixed box on screen (the ad) the card must not slide under. */
+  avoid?: ScreenRect | null;
   onEnter: () => void;
   onLeave: () => void;
 }) {
   const vw = window.innerWidth;
   const vh = window.innerHeight;
-  const roomRight = vw - rect.right;
-  const side = roomRight >= CARD_W + CARD_GAP + 12 || roomRight >= rect.left ? "right" : "left";
-  const left =
-    side === "right"
-      ? Math.min(rect.right + CARD_GAP, vw - CARD_W - 12)
-      : Math.max(12, rect.left - CARD_GAP - CARD_W);
   // Real height, measured after the first render (390 is a close first guess).
   const cardRef = useRef<HTMLAnchorElement>(null);
   const [cardH, setCardH] = useState(390);
@@ -597,16 +648,38 @@ function BubbleDetails({
     if (h && h !== cardH) setCardH(h);
   });
 
-  // Lowest the card may reach: the bottom of the screen, or, where the card
-  // sits over the counter bubble (and its halo), just above that circle.
-  let maxBottom = vh - 12;
-  const cx = vw / 2;
-  const cy = vh + counterR * 0.15;
-  const cr = counterR + COUNTER_HALO + 10;
-  const dx = Math.max(0, left - cx, cx - (left + CARD_W));
-  if (dx < cr) maxBottom = Math.min(maxBottom, cy - Math.sqrt(cr * cr - dx * dx));
+  /** Where the card goes on one side of the bubble: beside it, vertically centred on it. */
+  const place = (side: "left" | "right", minTop = 12) => {
+    const left =
+      side === "right"
+        ? Math.min(rect.right + CARD_GAP, vw - CARD_W - 12)
+        : Math.max(12, rect.left - CARD_GAP - CARD_W);
+    // Lowest the card may reach: the bottom of the screen, or, where the card
+    // sits over the counter bubble (and its halo), just above that circle.
+    let maxBottom = vh - 12;
+    const cx = vw / 2;
+    const cy = vh + counterR * 0.15;
+    const cr = counterR + counterHalo(counterR) + 10;
+    const dx = Math.max(0, left - cx, cx - (left + CARD_W));
+    if (dx < cr) maxBottom = Math.min(maxBottom, cy - Math.sqrt(cr * cr - dx * dx));
+    const top = Math.max(minTop, Math.min(maxBottom - cardH, rect.top + rect.height / 2 - cardH / 2));
+    return { side, left, top };
+  };
+  const hitsAd = ({ left, top }: { left: number; top: number }) =>
+    !!avoid &&
+    left < avoid.x + avoid.w + 8 && left + CARD_W > avoid.x - 8 &&
+    top < avoid.y + avoid.h + 8 && top + cardH > avoid.y - 8;
 
-  const top = Math.max(12, Math.min(maxBottom - cardH, rect.top + rect.height / 2 - cardH / 2));
+  // The side with room first; if the card would slide under the ad there, the
+  // other side; if both would, just below the ad on the first side.
+  const roomRight = vw - rect.right;
+  const first = roomRight >= CARD_W + CARD_GAP + 12 || roomRight >= rect.left ? "right" : "left";
+  let spot = place(first);
+  if (hitsAd(spot)) {
+    const other = place(first === "right" ? "left" : "right");
+    spot = !hitsAd(other) ? other : place(first, avoid!.y + avoid!.h + 12);
+  }
+  const { side, left, top } = spot;
 
   const rating = Math.max(0, Math.min(5, game.rating ?? 0));
   const description = game.description?.trim();
@@ -669,27 +742,97 @@ function BubbleDetails({
   );
 }
 
+/*
+ * Motion on the game bubbles (on each one's .bubble-pop layer):
+ * - pop-in: each new set of games (first load, a search, a genre) pops in with a spring,
+ *   rippling outward from the logo bubble at the bottom centre;
+ * - wobble: a jelly squish-and-wobble when the mouse comes over a bubble;
+ * - press: squashes a little while pressed, springs back on release.
+ * With reduced motion, none of it: the bubbles are simply there.
+ */
+/** The .bubble-pop layer's box (also in globals.css; inline so a stale stylesheet can't make it an inline span, which can't be scaled). */
+const POP: React.CSSProperties = { display: "block", width: "100%", height: "100%" };
+const POP_HIDDEN: React.CSSProperties = { ...POP, opacity: 0, transform: "scale(0)" };
+
+function usePopIn(
+  bubbles: { x: number; y: number; r: number }[],
+  games: Game[],
+  nodes: React.RefObject<(HTMLElement | null)[]>,
+  width: number,
+  viewportH: number,
+) {
+  const reduce = useReducedMotion();
+  const popped = useRef<Game[] | null>(null);
+
+  useEffect(() => {
+    if (reduce || !bubbles.length || popped.current === games) return;
+    popped.current = games;
+    const cx = width / 2;
+    const cy = viewportH; // the logo bubble sits on the bottom edge of the screen
+    bubbles.forEach((b, i) => {
+      const pop = nodes.current?.[i]?.querySelector<HTMLElement>(".bubble-pop");
+      if (!pop) return;
+      // nearer the logo bubble first; the far ones (beyond a screen) all come together
+      const delay = Math.min(Math.hypot(b.x - cx, b.y - cy) / 650, 1.6);
+      animate(pop, { scale: [0, 1], opacity: [0, 1] }, {
+        // a slow, soft spring: each bubble takes about a second to swell and settle
+        scale: { type: "spring", stiffness: 90, damping: 11, mass: 1.2, delay },
+        opacity: { duration: 0.5, delay },
+      });
+    });
+  }, [bubbles, games, nodes, width, viewportH, reduce]);
+
+  return useMemo(() => {
+    const layer = (el: HTMLElement) => el.querySelector<HTMLElement>(".bubble-pop");
+    return {
+      /** Start hidden (scale 0) until the pop-in plays, unless motion is reduced. */
+      hidden: !reduce,
+      wobble(el: HTMLElement) {
+        const pop = layer(el);
+        if (!reduce && pop)
+          animate(pop, { scaleX: [1, 1.09, 0.95, 1.03, 0.99, 1], scaleY: [1, 0.92, 1.06, 0.98, 1.01, 1] }, { duration: 0.6, ease: "easeOut" });
+      },
+      press(el: HTMLElement) {
+        const pop = layer(el);
+        if (!reduce && pop) animate(pop, { scale: 0.9 }, { type: "spring", stiffness: 500, damping: 25 });
+      },
+      release(el: HTMLElement) {
+        const pop = layer(el);
+        if (!reduce && pop) animate(pop, { scale: 1 }, { type: "spring", stiffness: 400, damping: 12 });
+      },
+    };
+  }, [reduce]);
+}
+
 export default function BubbleField({
   games,
   loading = false,
   onSearch,
+  onGenre,
   minScreens = 2,
+  keepClear,
 }: BubbleFieldProps) {
   const [ref, width] = useElementWidth<HTMLDivElement>();
   const viewportH = useViewportHeight();
 
   const minHeight = Math.max(360, viewportH * minScreens - 40);
-  const counterR = Math.max(90, Math.min(width || 1280, viewportH || 860) * 0.24);
+  const counterR = Math.max(70, Math.min(width || 1280, viewportH || 860) * 0.17);
 
-  const { bubbles, height } = useMemo(
-    () => layoutBubbles(games, width, viewportH, minHeight),
-    [games, width, viewportH, minHeight],
-  );
+  const { bubbles, height } = useMemo(() => {
+    // The box at the top of the page, in field coordinates. The field sits in the
+    // page with equal padding on every side, so its offset is half the spare width.
+    const vw = typeof window === "undefined" ? 0 : document.documentElement.clientWidth;
+    const box = width && vw && keepClear ? keepClear(vw) : null;
+    const pad = (vw - width) / 2;
+    const clear = box ? { ...box, x: box.x - pad, y: box.y - pad } : null;
+    return layoutBubbles(games, width, viewportH, minHeight, clear);
+  }, [games, width, viewportH, minHeight, keepClear]);
 
   const nodes = useRef<(HTMLElement | null)[]>([]);
-  useScrollFloat(bubbles, nodes, width, height, ref, counterR);
+  useScrollFloat(bubbles, nodes, width, height, ref, counterR, keepClear);
 
   const { hover, enter, leave, keep } = useBubbleHover();
+  const pops = usePopIn(bubbles, games, nodes, width, viewportH);
 
   // Bubbles are memoised so hovering (which re-renders the field) doesn't rebuild them all.
   const bubbleNodes = useMemo(
@@ -701,8 +844,16 @@ export default function BubbleField({
               href={`/games/${b.game.slug}`}
               aria-label={b.game.title}
               className="bubble absolute"
-              onPointerEnter={(e) => enter(b.game, e)}
-              onPointerLeave={leave}
+              onPointerEnter={(e) => {
+                enter(b.game, e);
+                if (e.pointerType === "mouse") pops.wobble(e.currentTarget);
+              }}
+              onPointerLeave={(e) => {
+                leave();
+                pops.release(e.currentTarget);
+              }}
+              onPointerDown={(e) => pops.press(e.currentTarget)}
+              onPointerUp={(e) => pops.release(e.currentTarget)}
               style={{
                 left: b.x - b.r,
                 top: b.y - b.r,
@@ -714,9 +865,16 @@ export default function BubbleField({
                 className="bubble-bob"
                 style={{ animationDelay: `${b.delay}s`, animationDuration: `${b.duration}s` }}
               >
+                {/* Motion's own layer (pop-in, wobble, press), so it never fights the bob or the hover grow */}
+                <span className="bubble-pop" style={pops.hidden ? POP_HIDDEN : POP}>
                 <span
                   className="bubble-inner"
-                  style={{ "--hover-scale": HOVER_SCALE } as React.CSSProperties}
+                  style={{
+                    "--hover-scale": HOVER_SCALE,
+                    // Logo colours: rims alternate orange and pink
+                    "--rim": rimColor(i),
+                    "--rim-w": `${Math.max(2, Math.round(b.r * 0.035))}px`,
+                  } as React.CSSProperties}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
@@ -729,10 +887,12 @@ export default function BubbleField({
                   <span className="bubble-shine" />
                   {b.r > 38 && <span className="bubble-title">{b.game.title}</span>}
                 </span>
+                <BubbleSparks color={rimColor(i)} />
+                </span>
               </span>
             </Link>
           )),
-    [bubbles, enter, leave],
+    [bubbles, enter, leave, pops],
   );
 
   return (
@@ -758,6 +918,7 @@ export default function BubbleField({
           game={hover.game}
           rect={hover.rect}
           counterR={counterR}
+          avoid={keepClear?.(document.documentElement.clientWidth)}
           onEnter={keep}
           onLeave={leave}
         />
@@ -768,9 +929,9 @@ export default function BubbleField({
         className="bubble-counter-halo fixed left-1/2"
         aria-hidden
         style={{
-          width: (counterR + COUNTER_HALO) * 2,
-          height: (counterR + COUNTER_HALO) * 2,
-          bottom: -counterR * 1.15 - COUNTER_HALO,
+          width: (counterR + counterHalo(counterR)) * 2,
+          height: (counterR + counterHalo(counterR)) * 2,
+          bottom: -counterR * 1.15 - counterHalo(counterR),
           transform: "translateX(-50%)",
         }}
       />
@@ -781,27 +942,30 @@ export default function BubbleField({
           height: counterR * 2,
           bottom: -counterR * 1.15,
           transform: "translateX(-50%)",
-          paddingTop: counterR * 0.24,
+          paddingTop: counterR * 0.08,
         }}
       >
         {/* Brand logo: this page has no logo card, so the big bubble carries the logo */}
         <Link
           href="/"
-          className="flex flex-col items-center gradient-text font-extrabold tracking-tight hover:opacity-85 transition-opacity"
-          style={{
-            fontSize: Math.max(22, counterR * 0.19),
-            lineHeight: 1.02,
-            filter: "drop-shadow(1px 2px 0px rgba(140,45,0,1)) drop-shadow(0 0 8px rgba(249,115,22,0.4))",
-          }}
-          aria-label="Mythri Games home"
+          className="block hover:opacity-85 transition-opacity"
+          style={{ filter: "drop-shadow(0 0 8px rgba(255,152,0,0.4))" }}
+          aria-label="Mazaa Games home"
         >
-          <span>Mythri</span>
-          <span>Games</span>
+          <Image
+            src="/brand/mazaa-games-logo.gif"
+            alt="Mazaa Games"
+            width={800}
+            height={800}
+            unoptimized
+            preload
+            style={{ width: Math.round(counterR * 0.68), height: "auto" }}
+          />
         </Link>
       </div>
 
       {/* Sign in / profile and search, beside the logo bubble */}
-      <BubbleActions counterR={counterR} halo={COUNTER_HALO} fieldWidth={width} onSearch={onSearch} />
+      <BubbleActions counterR={counterR} halo={counterHalo(counterR)} fieldWidth={width} onSearch={onSearch} onGenre={onGenre} />
     </>
   );
 }

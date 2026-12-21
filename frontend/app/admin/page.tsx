@@ -47,7 +47,7 @@ function Panel({ title, icon, action, children, className = "" }: {
 
 function PanelLink({ href, children }: { href: string; children: React.ReactNode }) {
   return (
-    <Link href={href} className="text-xs font-bold hover:underline whitespace-nowrap" style={{ color: "#fb923c" }}>
+    <Link href={href} className="text-xs font-bold hover:underline whitespace-nowrap" style={{ color: "#ffa726" }}>
       {children}
     </Link>
   );
@@ -58,14 +58,14 @@ function StatTile({ icon, label, value, sub, subTone = "muted", href }: {
 }) {
   const body = (
     <div className="panel-card rounded-2xl p-4 h-full flex items-center gap-4 transition-transform hover:-translate-y-0.5" style={cardStyle}>
-      <div className="w-12 h-12 rounded-xl flex items-center justify-center shrink-0" style={{ background: "rgba(249,115,22,0.14)", border: "1px solid rgba(249,115,22,0.25)" }}>
+      <div className="w-12 h-12 rounded-xl flex items-center justify-center shrink-0" style={{ background: "rgba(255,152,0,0.14)", border: "1px solid rgba(255,152,0,0.25)" }}>
         <Icon icon={icon} width={28} height={28} />
       </div>
       <div className="min-w-0">
         <p className="text-[11px] font-extrabold uppercase tracking-widest" style={{ color: "var(--p-text-3)" }}>{label}</p>
         <p className="text-2xl font-extrabold leading-tight" style={{ color: "var(--p-text)" }}>{value.toLocaleString()}</p>
         {sub && (
-          <p className="text-xs font-semibold truncate" style={{ color: subTone === "good" ? "var(--p-green)" : subTone === "attention" ? "#fb923c" : "var(--p-text-4)" }}>
+          <p className="text-xs font-semibold truncate" style={{ color: subTone === "good" ? "var(--p-green)" : subTone === "attention" ? "#ffa726" : "var(--p-text-4)" }}>
             {sub}
           </p>
         )}
@@ -105,7 +105,7 @@ function CategoryBars({ rows }: { rows: { category: string; plays: number; games
             <div className="h-2 rounded-full overflow-hidden" style={{ background: "var(--p-subtle-2)" }}>
               <div
                 className="h-full rounded-full transition-all duration-500"
-                style={{ width: `${Math.max(2, (r.plays / max) * 100)}%`, background: "#f97316" }}
+                style={{ width: `${Math.max(2, (r.plays / max) * 100)}%`, background: "#ff9800" }}
               />
             </div>
           </li>
@@ -148,32 +148,32 @@ export default function AdminDashboard() {
       {/* Sticky header (desktop), same treatment as the submission review page */}
       <div
         className="md:sticky md:-top-8 z-20 md:-mx-8 md:-mt-8 md:px-8 md:pt-8 pb-4 flex items-end justify-between gap-4 flex-wrap"
-        style={{ background: "rgba(255,248,244,0.86)", backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)", borderBottom: "1px solid rgba(26,9,0,0.08)" }}
+        style={{ background: "rgba(255,248,244,0.86)", backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)", borderBottom: "1px solid rgba(22,0,66,0.08)" }}
       >
         <div>
-          <p className="text-xs font-extrabold uppercase tracking-widest" style={{ color: "#f97316" }}>{today}</p>
+          <p className="text-xs font-extrabold uppercase tracking-widest" style={{ color: "#ff9800" }}>{today}</p>
           <h1 className="text-2xl md:text-3xl font-extrabold" style={{ color: "var(--p-text)" }}>
             {greeting()}, {user?.username} 👋
           </h1>
-          <p className="text-sm font-semibold" style={{ color: "var(--p-text-3)" }}>Here&apos;s what&apos;s happening on Mythri Games.</p>
+          <p className="text-sm font-semibold" style={{ color: "var(--p-text-3)" }}>Here&apos;s what&apos;s happening on Mazaa Games.</p>
         </div>
         <div className="flex gap-2 flex-wrap">
           <Link
             href="/admin/submissions"
             className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold"
-            style={{ background: "rgba(255,255,255,0.9)", color: "#1a0900", border: "1px solid rgba(26,9,0,0.1)" }}
+            style={{ background: "rgba(255,255,255,0.9)", color: "#160042", border: "1px solid rgba(22,0,66,0.1)" }}
           >
             <Icon icon="fluent-emoji:clipboard" width={18} height={18} />
             Review queue
             {pending > 0 && (
-              <span className="px-2 py-0.5 rounded-full text-[11px] font-extrabold text-white" style={{ background: "#f97316" }}>{pending}</span>
+              <span className="px-2 py-0.5 rounded-full text-[11px] font-extrabold text-white" style={{ background: "#ff9800" }}>{pending}</span>
             )}
           </Link>
           {(stats?.openIssues ?? 0) > 0 && (
             <Link
               href="/admin/issues"
               className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold"
-              style={{ background: "rgba(255,255,255,0.9)", color: "#1a0900", border: "1px solid rgba(26,9,0,0.1)" }}
+              style={{ background: "rgba(255,255,255,0.9)", color: "#160042", border: "1px solid rgba(22,0,66,0.1)" }}
             >
               <Icon icon="fluent-emoji:warning" width={18} height={18} />
               Game issues
@@ -183,7 +183,7 @@ export default function AdminDashboard() {
           <Link
             href="/admin/games"
             className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold text-white"
-            style={{ background: "linear-gradient(135deg,#f97316,#ea580c)", boxShadow: "0 4px 16px rgba(249,115,22,0.3)" }}
+            style={{ background: "linear-gradient(135deg,#ff9800,#ff2975)", boxShadow: "0 4px 16px rgba(255,152,0,0.3)" }}
           >
             + Add game
           </Link>
@@ -296,7 +296,7 @@ export default function AdminDashboard() {
                       >
                         <span
                           className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-extrabold shrink-0"
-                          style={{ background: i === 0 ? "#f97316" : "var(--p-subtle-2)", color: i === 0 ? "#fff" : "var(--p-text-2)" }}
+                          style={{ background: i === 0 ? "#ff9800" : "var(--p-subtle-2)", color: i === 0 ? "#fff" : "var(--p-text-2)" }}
                         >
                           {i + 1}
                         </span>
@@ -327,7 +327,7 @@ export default function AdminDashboard() {
                     <li key={u._id} className="flex items-center gap-3">
                       <span
                         className="w-9 h-9 rounded-full flex items-center justify-center text-sm font-extrabold text-white shrink-0"
-                        style={{ background: "linear-gradient(135deg,#f97316,#ea580c)" }}
+                        style={{ background: "linear-gradient(135deg,#ff9800,#ff2975)" }}
                       >
                         {u.username[0]?.toUpperCase()}
                       </span>

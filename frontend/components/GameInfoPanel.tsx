@@ -11,7 +11,7 @@ function Tag({ label, active }: { label: string; active: boolean }) {
       className="px-2.5 py-1 rounded-md text-xs font-bold"
       style={
         active
-          ? { background: "rgba(249,115,22,0.18)", color: "#f97316" }
+          ? { background: "rgba(255,152,0,0.18)", color: "#ff9800" }
           : { background: "rgba(255,255,255,0.06)", color: "rgba(255,255,255,0.35)" }
       }
     >
@@ -27,13 +27,13 @@ export default function GameInfoPanel({ game }: GameInfoPanelProps) {
   return (
     <div
       className="rounded-2xl overflow-hidden"
-      style={{ background: "#6a4b3e", border: "1px solid rgba(255,255,255,0.07)" }}
+      style={{ background: "#3b1f78", border: "1px solid rgba(255,255,255,0.07)" }}
     >
       {/* Share / Open in new tab */}
       <div className={`${row} flex items-center gap-3`} style={border}>
         <button
           className="px-4 py-1.5 rounded-full border text-sm font-bold cursor-pointer transition-colors"
-          style={{ borderColor: "#f97316", color: "#fb923c" }}
+          style={{ borderColor: "#ff9800", color: "#ffa726" }}
           onClick={() => {
             if (navigator.share) {
               navigator.share({ title: game.title, url: window.location.href }).catch(() => {});
@@ -49,7 +49,7 @@ export default function GameInfoPanel({ game }: GameInfoPanelProps) {
           target="_blank"
           rel="noopener noreferrer"
           className="px-4 py-1.5 rounded-full border text-sm font-bold transition-colors"
-          style={{ borderColor: "#f97316", color: "#fb923c" }}
+          style={{ borderColor: "#ff9800", color: "#ffa726" }}
         >
           Open in a new tab
         </a>
@@ -65,7 +65,7 @@ export default function GameInfoPanel({ game }: GameInfoPanelProps) {
       {/* Publisher / mobile compatibility */}
       <div className={`${row} flex flex-wrap items-center gap-x-8 gap-y-2`} style={border}>
         <p className="text-sm" style={{ color: "rgba(255,255,255,0.6)" }}>
-          Published by: <span className="font-bold" style={{ color: "#f97316" }}>{game.publisher || "Mythri Games"}</span>
+          Published by: <span className="font-bold" style={{ color: "#ff9800" }}>{game.publisher || "Mazaa Games"}</span>
         </p>
         <p className="text-sm" style={{ color: "rgba(255,255,255,0.6)" }}>
           Mobile Web Compatible: <span className="font-bold" style={{ color: "#fff7ed" }}>{(game.mobileCompatibility ?? []).join(" - ") || "—"}</span>
@@ -90,7 +90,7 @@ export default function GameInfoPanel({ game }: GameInfoPanelProps) {
 
       {/* Description */}
       <div className={row} style={border}>
-        <h3 className="text-xs font-extrabold tracking-widest uppercase mb-2" style={{ color: "#f97316" }}>
+        <h3 className="text-xs font-extrabold tracking-widest uppercase mb-2" style={{ color: "#ff9800" }}>
           Description
         </h3>
         <p className="text-sm leading-relaxed" style={{ color: "rgba(255,255,255,0.6)" }}>{game.description}</p>
@@ -98,7 +98,7 @@ export default function GameInfoPanel({ game }: GameInfoPanelProps) {
 
       {/* Instructions */}
       <div className={row}>
-        <h3 className="text-xs font-extrabold tracking-widest uppercase mb-2" style={{ color: "#f97316" }}>
+        <h3 className="text-xs font-extrabold tracking-widest uppercase mb-2" style={{ color: "#ff9800" }}>
           Instructions
         </h3>
         <p className="text-sm leading-relaxed" style={{ color: "rgba(255,255,255,0.6)" }}>{game.instructions || "Tap or mouse"}</p>

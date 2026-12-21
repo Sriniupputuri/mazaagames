@@ -32,7 +32,7 @@ const KIND_LABELS: Record<string, string> = {
 
 const tabStyle = (active: boolean) =>
   active
-    ? { background: "linear-gradient(135deg,#f97316,#ea580c)", color: "#fff" }
+    ? { background: "linear-gradient(135deg,#ff9800,#ff2975)", color: "#fff" }
     : { background: "var(--p-subtle)", color: "var(--p-text-3)" };
 
 export default function AdminIssuesPage() {
@@ -145,7 +145,7 @@ export default function AdminIssuesPage() {
                       {issue.resolved ? "Reopen" : "Resolve"}
                     </Btn>
                     {issue.samples.length > 0 && (
-                      <button onClick={() => setExpanded(isOpen ? null : issue._id)} className="text-xs font-bold cursor-pointer" style={{ color: "#f97316" }}>
+                      <button onClick={() => setExpanded(isOpen ? null : issue._id)} className="text-xs font-bold cursor-pointer" style={{ color: "#ff9800" }}>
                         {isOpen ? "Hide details" : `Details (${issue.samples.length})`}
                       </button>
                     )}

@@ -18,8 +18,8 @@ function StatPill({ icon, value, label }: { icon: string; value: number; label: 
       style={{ background: "rgba(255,255,255,0.85)", border: "1px solid rgba(0,0,0,0.08)" }}
     >
       <Icon icon={icon} width={32} height={32} />
-      <p className="text-2xl font-extrabold" style={{ color: "#1a0900" }}>{value}</p>
-      <p className="text-[10px] font-extrabold tracking-widest uppercase" style={{ color: "rgba(26,9,0,0.5)" }}>
+      <p className="text-2xl font-extrabold" style={{ color: "#160042" }}>{value}</p>
+      <p className="text-[10px] font-extrabold tracking-widest uppercase" style={{ color: "rgba(22,0,66,0.5)" }}>
         {label}
       </p>
     </div>
@@ -71,7 +71,7 @@ export default function ProfilePage() {
           <button
             onClick={handleSignOut}
             className="text-sm font-bold transition-opacity hover:opacity-70 cursor-pointer"
-            style={{ color: "#1a0900" }}
+            style={{ color: "#160042" }}
           >
             Sign out
           </button>
@@ -83,7 +83,7 @@ export default function ProfilePage() {
           <div className="flex items-center justify-center py-24">
             <div
               className="w-10 h-10 rounded-full border-4 animate-spin"
-              style={{ borderColor: "rgba(0,0,0,0.08)", borderTopColor: "#f97316" }}
+              style={{ borderColor: "rgba(0,0,0,0.08)", borderTopColor: "#ff9800" }}
             />
           </div>
         ) : (
@@ -96,25 +96,25 @@ export default function ProfilePage() {
             >
               <div
                 className="w-20 h-20 rounded-full flex items-center justify-center text-3xl font-extrabold shrink-0 text-white"
-                style={{ background: "linear-gradient(135deg,#f97316,#fbbf24)" }}
+                style={{ background: "linear-gradient(135deg,#ff9800,#ff2975)" }}
               >
                 {user.username[0].toUpperCase()}
               </div>
               <div className="min-w-0">
-                <h1 className="text-xl font-extrabold truncate" style={{ color: "#1a0900" }}>{user.username}</h1>
-                <p className="text-sm font-semibold truncate" style={{ color: "rgba(26,9,0,0.55)" }}>{user.email}</p>
+                <h1 className="text-xl font-extrabold truncate" style={{ color: "#160042" }}>{user.username}</h1>
+                <p className="text-sm font-semibold truncate" style={{ color: "rgba(22,0,66,0.55)" }}>{user.email}</p>
                 <div className="flex items-center gap-2 mt-1.5 flex-wrap">
                   <span
                     className="inline-block text-[10px] font-extrabold tracking-widest uppercase px-2.5 py-1 rounded-full"
                     style={{
-                      background: user.role === "admin" ? "rgba(251,191,36,0.2)" : "rgba(249,115,22,0.15)",
-                      color: user.role === "admin" ? "#b45309" : "#ea580c",
+                      background: user.role === "admin" ? "rgba(251,191,36,0.2)" : "rgba(255,152,0,0.15)",
+                      color: user.role === "admin" ? "#b45309" : "#e65100",
                     }}
                   >
                     {user.role === "admin" ? "⚙️ Admin" : user.role === "developer" ? "🛠️ Developer" : "🎮 Player"}
                   </span>
                   {profile?.createdAt && (
-                    <span className="text-xs font-semibold" style={{ color: "rgba(26,9,0,0.45)" }}>
+                    <span className="text-xs font-semibold" style={{ color: "rgba(22,0,66,0.45)" }}>
                       Member since {new Date(profile.createdAt).toLocaleDateString(undefined, { month: "short", year: "numeric" })}
                     </span>
                   )}
@@ -123,7 +123,7 @@ export default function ProfilePage() {
               {user.role === "developer" && (
                 <Link href="/developer"
                   className="ml-auto px-5 py-2.5 rounded-full text-sm font-bold text-white transition-all hover:-translate-y-0.5"
-                  style={{ background: "linear-gradient(135deg,#f97316,#ea580c)" }}
+                  style={{ background: "linear-gradient(135deg,#ff9800,#ff2975)" }}
                 >
                   Developer Portal →
                 </Link>
@@ -151,9 +151,9 @@ export default function ProfilePage() {
                 <button key={t} onClick={() => setTab(t)}
                   className="px-5 py-2 rounded-full text-sm font-bold capitalize transition-all cursor-pointer"
                   style={{
-                    background: tab === t ? "linear-gradient(135deg,#f97316,#ea580c)" : "rgba(255,255,255,0.85)",
-                    color: tab === t ? "#fff" : "#1a0900",
-                    border: tab === t ? "1px solid #f97316" : "1px solid rgba(0,0,0,0.08)",
+                    background: tab === t ? "linear-gradient(135deg,#ff9800,#ff2975)" : "rgba(255,255,255,0.85)",
+                    color: tab === t ? "#fff" : "#160042",
+                    border: tab === t ? "1px solid #ff9800" : "1px solid rgba(0,0,0,0.08)",
                   }}
                 >
                   {t === "favorites" ? "❤️ Favorites" : "🕹️ Play History"}
@@ -168,7 +168,7 @@ export default function ProfilePage() {
 
             {tab === "history" && (
               <div>
-                <p className="text-sm font-bold mb-4" style={{ color: "rgba(26,9,0,0.55)" }}>
+                <p className="text-sm font-bold mb-4" style={{ color: "rgba(22,0,66,0.55)" }}>
                   {history.length} game{history.length !== 1 ? "s" : ""} played
                 </p>
                 {loading ? (
@@ -180,10 +180,10 @@ export default function ProfilePage() {
                 ) : history.length === 0 ? (
                   <div className="text-center py-16">
                     <span className="text-5xl">🎮</span>
-                    <p className="mt-3 text-sm font-semibold" style={{ color: "rgba(26,9,0,0.55)" }}>
+                    <p className="mt-3 text-sm font-semibold" style={{ color: "rgba(22,0,66,0.55)" }}>
                       You haven&apos;t played any games yet.
                     </p>
-                    <Link href="/" className="inline-block mt-3 text-sm font-bold" style={{ color: "#ea580c" }}>
+                    <Link href="/" className="inline-block mt-3 text-sm font-bold" style={{ color: "#e65100" }}>
                       Browse games →
                     </Link>
                   </div>
@@ -198,13 +198,13 @@ export default function ProfilePage() {
                           <Image src={entry.game.thumbnail} alt={entry.game.title} fill className="object-cover" unoptimized />
                         </div>
                         <div className="flex-1 min-w-0">
-                          <p className="text-sm font-bold truncate" style={{ color: "#1a0900" }}>{entry.game.title}</p>
-                          <p className="text-xs font-semibold" style={{ color: "rgba(26,9,0,0.45)" }}>
+                          <p className="text-sm font-bold truncate" style={{ color: "#160042" }}>{entry.game.title}</p>
+                          <p className="text-xs font-semibold" style={{ color: "rgba(22,0,66,0.45)" }}>
                             {new Date(entry.playedAt).toLocaleDateString()}
                           </p>
                         </div>
                         <div className="text-right shrink-0">
-                          <p className="text-xs font-bold" style={{ color: "#ea580c" }}>{entry.count}x played</p>
+                          <p className="text-xs font-bold" style={{ color: "#e65100" }}>{entry.count}x played</p>
                         </div>
                       </Link>
                     ))}

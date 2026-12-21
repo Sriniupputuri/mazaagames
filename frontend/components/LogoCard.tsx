@@ -38,8 +38,8 @@ export default function LogoCard({ onSearch, searchQuery = "" }: Props) {
       className="relative w-full h-full rounded-2xl overflow-hidden flex flex-col"
       style={{
         containerType: "inline-size",
-        background: "linear-gradient(160deg, rgba(48,18,0,0.98) 0%, rgba(14,6,0,0.95) 50%, rgba(8,3,0,0.98) 100%)",
-        border: "1px solid rgba(249,115,22,0.4)",
+        background: "linear-gradient(160deg, rgba(42,10,107,0.98) 0%, rgba(11,0,33,0.95) 50%, rgba(7,0,22,0.98) 100%)",
+        border: "1px solid rgba(255,152,0,0.4)",
         backdropFilter: "blur(20px)",
         boxShadow: [
           "inset 0 1px 0 rgba(255,150,60,0.18)",
@@ -47,8 +47,8 @@ export default function LogoCard({ onSearch, searchQuery = "" }: Props) {
           "inset 1px 0 0 rgba(255,120,40,0.08)",
           "inset -1px 0 0 rgba(0,0,0,0.3)",
           "2px 3px 0 rgba(200,70,0,0.4)",
-          "4px 6px 0 rgba(140,45,0,0.25)",
-          "6px 10px 0 rgba(90,28,0,0.12)",
+          "4px 6px 0 rgba(22,0,66,0.25)",
+          "6px 10px 0 rgba(42,10,107,0.12)",
           "8px 18px 28px rgba(0,0,0,0.55)",
         ].join(", "),
       }}
@@ -65,7 +65,7 @@ export default function LogoCard({ onSearch, searchQuery = "" }: Props) {
       <div
         className="absolute inset-0 pointer-events-none z-0"
         style={{
-          background: "radial-gradient(ellipse at 50% 40%, rgba(249,115,22,0.08) 0%, transparent 70%)",
+          background: "radial-gradient(ellipse at 50% 40%, rgba(255,152,0,0.08) 0%, transparent 70%)",
         }}
       />
 
@@ -75,14 +75,14 @@ export default function LogoCard({ onSearch, searchQuery = "" }: Props) {
         className="relative z-10 flex flex-col items-center justify-center select-none hover:opacity-80 transition-opacity"
         style={{
           flex: 60,
-          filter: "drop-shadow(1px 2px 0px rgba(140,45,0,1)) drop-shadow(0 0 6px rgba(249,115,22,0.35))",
+          filter: "drop-shadow(1px 2px 0px rgba(22,0,66,1)) drop-shadow(0 0 6px rgba(255,152,0,0.35))",
         }}
       >
         <span
           className="gradient-text font-extrabold tracking-tight leading-none"
           style={{ fontSize: "clamp(10px, 23cqw, 22px)" }}
         >
-          Mythri
+          Mazaa
         </span>
         <span
           className="gradient-text font-extrabold tracking-tight leading-none"
@@ -97,7 +97,7 @@ export default function LogoCard({ onSearch, searchQuery = "" }: Props) {
         className="relative z-10 mx-2"
         style={{
           height: "2px",
-          background: "linear-gradient(90deg, transparent, rgba(249,115,22,0.28) 25%, rgba(249,115,22,0.28) 75%, transparent)",
+          background: "linear-gradient(90deg, transparent, rgba(255,152,0,0.28) 25%, rgba(255,152,0,0.28) 75%, transparent)",
           boxShadow: "0 1px 0 rgba(255,255,255,0.04), 0 -1px 0 rgba(0,0,0,0.4)",
         }}
       />
@@ -123,7 +123,7 @@ export default function LogoCard({ onSearch, searchQuery = "" }: Props) {
                   fontSize: "clamp(8px, 13cqw, 12px)",
                   padding: "3px 18px 3px 5px",
                   background: "rgba(0,0,0,0.4)",
-                  border: "1px solid rgba(249,115,22,0.3)",
+                  border: "1px solid rgba(255,152,0,0.3)",
                   boxShadow: "inset 0 2px 4px rgba(0,0,0,0.5)",
                 }}
               />
@@ -171,7 +171,7 @@ export default function LogoCard({ onSearch, searchQuery = "" }: Props) {
               className="self-stretch my-2"
               style={{
                 width: "2px",
-                background: "linear-gradient(180deg, transparent, rgba(249,115,22,0.28) 25%, rgba(249,115,22,0.28) 75%, transparent)",
+                background: "linear-gradient(180deg, transparent, rgba(255,152,0,0.28) 25%, rgba(255,152,0,0.28) 75%, transparent)",
                 boxShadow: "1px 0 0 rgba(255,255,255,0.04), -1px 0 0 rgba(0,0,0,0.4)",
               }}
             />

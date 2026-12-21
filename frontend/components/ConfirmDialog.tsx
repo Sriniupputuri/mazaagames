@@ -37,7 +37,7 @@ export default function ConfirmDialog({
     >
       <div
         className="panel-card w-full max-w-sm rounded-2xl p-6"
-        style={{ background: "var(--p-modal)", border: "1px solid rgba(249,115,22,0.3)" }}
+        style={{ background: "var(--p-modal)", border: "1px solid rgba(255,152,0,0.3)" }}
       >
         <h2 className="text-lg font-extrabold mb-2" style={{ color: "var(--p-text)" }}>{title}</h2>
         <p className="text-sm mb-6" style={{ color: "var(--p-text-3)" }}>{message}</p>
@@ -57,7 +57,7 @@ export default function ConfirmDialog({
             disabled={loading}
             className="flex-1 py-2.5 rounded-xl text-sm font-bold text-white cursor-pointer disabled:cursor-not-allowed"
             style={{
-              background: loading ? "#7a3300" : "linear-gradient(135deg,#f97316,#ea580c)",
+              background: loading ? "#3d1a8a" : "linear-gradient(135deg,#ff9800,#ff2975)",
               opacity: loading ? 0.7 : 1,
             }}
           >

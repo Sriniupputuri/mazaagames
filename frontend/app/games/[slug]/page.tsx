@@ -56,7 +56,7 @@ export default function GamePage() {
       .getGameBySlug(slug)
       .then((g) => {
         setGame(g);
-        document.title = `${g.title} – Play Free | Mythri Games`;
+        document.title = `${g.title} – Play Free | Mazaa Games`;
         return api
           .getGames({ category: g.category })
           .then((all) => setRelated(all.filter((r) => r.slug !== slug).slice(0, 20)))
@@ -80,7 +80,7 @@ export default function GamePage() {
       <div className="fixed inset-0 flex items-center justify-center">
         <div
           className="w-12 h-12 rounded-full border-4 animate-spin"
-          style={{ borderColor: "rgba(0,0,0,0.08)", borderTopColor: "#f97316" }}
+          style={{ borderColor: "rgba(0,0,0,0.08)", borderTopColor: "#ff9800" }}
         />
       </div>
     );
@@ -142,13 +142,13 @@ export default function GamePage() {
           {/* Mobile back bar */}
           <div
             className="md:hidden flex items-center gap-2 px-3 py-2.5"
-            style={{ background: "rgba(12,5,0,0.90)", borderBottom: "1px solid rgba(255,255,255,0.08)" }}
+            style={{ background: "rgba(11,0,33,0.90)", borderBottom: "1px solid rgba(255,255,255,0.08)" }}
           >
             <Link href="/" className="flex items-center gap-1.5 text-white/70 hover:text-white text-sm font-bold">
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
               </svg>
-              Mythri Games
+              Mazaa Games
             </Link>
             <span className="text-white/40 text-sm truncate">/ {game.title}</span>
           </div>
@@ -165,7 +165,7 @@ export default function GamePage() {
             />
             <p
               className="text-[9px] font-bold tracking-widest uppercase shrink-0"
-              style={{ color: "rgba(0,0,0,0.22)", writingMode: "vertical-rl", transform: "rotate(180deg)" }}
+              style={{ color: "rgba(255,255,255,0.35)", writingMode: "vertical-rl", transform: "rotate(180deg)" }}
             >
               Advertisement
             </p>
@@ -185,7 +185,7 @@ export default function GamePage() {
             height={200}
             placeholderLabel="300 × 200"
           />
-          <p className="text-center text-[9px] font-bold tracking-widest uppercase" style={{ color: "rgba(0,0,0,0.22)" }}>
+          <p className="text-center text-[9px] font-bold tracking-widest uppercase" style={{ color: "rgba(255,255,255,0.35)" }}>
             Advertisement
           </p>
           <div className="grid grid-cols-2 gap-2.5">
@@ -277,10 +277,10 @@ export default function GamePage() {
     <Footer
       onCategorySelect={(cat, label) => {
         if (!cat) {
-          router.push("/");
+          router.push("/games");
         } else {
           router.push(
-            `/?category=${encodeURIComponent(cat)}&label=${encodeURIComponent(label)}`
+            `/games?category=${encodeURIComponent(cat)}&label=${encodeURIComponent(label)}`
           );
         }
       }}

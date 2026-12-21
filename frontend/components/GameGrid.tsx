@@ -100,7 +100,7 @@ export default function GameGrid({
       <span
         className="font-extrabold text-center px-4 leading-tight"
         style={{
-          color: "#1a0900",
+          color: "#160042",
           fontSize: "clamp(10px, 1.2vw, 16px)",
         }}
       >

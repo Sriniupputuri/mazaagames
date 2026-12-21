@@ -15,7 +15,7 @@ const STEPS = [
   { n: 3, title: "Test the game", body: "Play it in our QA tool on desktop and phone sizes. Errors are captured live." },
   { n: 4, title: "Self-check & submit", body: "Confirm the checklist and send it to moderation." },
   { n: 5, title: "Moderation", body: "A moderator reviews it and replies in the chat: approve, or request changes." },
-  { n: 6, title: "Live!", body: "Approved games are published on Mythri Games under your studio name." },
+  { n: 6, title: "Live!", body: "Approved games are published on Mazaa Games under your studio name." },
 ];
 
 export default function DeveloperDashboard() {
@@ -59,7 +59,7 @@ export default function DeveloperDashboard() {
           <h1 className="text-2xl font-extrabold" style={{ color: "var(--p-text)" }}>
             {user?.studioName || user?.username}
           </h1>
-          <p className="text-sm" style={{ color: "var(--p-text-3)" }}>Your games on Mythri Games</p>
+          <p className="text-sm" style={{ color: "var(--p-text-3)" }}>Your games on Mazaa Games</p>
         </div>
         <div className="grid grid-cols-3 gap-2 text-center">
           {[
@@ -102,7 +102,7 @@ export default function DeveloperDashboard() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {STEPS.map((s) => (
               <div key={s.n} className="panel-card rounded-2xl p-4" style={{ background: "var(--p-card)", border: "1px solid var(--p-card-border)", boxShadow: "var(--p-card-shadow)" }}>
-                <p className="text-xs font-extrabold mb-1" style={{ color: "#f97316" }}>STEP {s.n}</p>
+                <p className="text-xs font-extrabold mb-1" style={{ color: "#ff9800" }}>STEP {s.n}</p>
                 <p className="font-bold text-sm mb-1" style={{ color: "var(--p-text)" }}>{s.title}</p>
                 <p className="text-xs leading-relaxed" style={{ color: "var(--p-text-3)" }}>{s.body}</p>
               </div>

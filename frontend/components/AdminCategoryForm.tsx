@@ -101,7 +101,7 @@ export default function AdminCategoryForm({ isOpen, onClose, onSaved, editing }:
         className="panel-card w-full max-w-lg rounded-2xl relative flex flex-col"
         style={{
           background: "var(--p-modal)",
-          border: "1px solid rgba(249,115,22,0.3)",
+          border: "1px solid rgba(255,152,0,0.3)",
           maxHeight: "min(600px, 85vh)",
         }}
       >
@@ -215,7 +215,7 @@ export default function AdminCategoryForm({ isOpen, onClose, onSaved, editing }:
             disabled={saving}
             className="w-full py-3 rounded-xl font-semibold text-sm text-white transition-all mt-2 cursor-pointer disabled:cursor-not-allowed"
             style={{
-              background: saving ? "#7a3300" : "linear-gradient(135deg,#f97316,#ea580c)",
+              background: saving ? "#3d1a8a" : "linear-gradient(135deg,#ff9800,#ff2975)",
               opacity: saving ? 0.7 : 1,
             }}
           >

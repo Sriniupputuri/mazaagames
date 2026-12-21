@@ -106,7 +106,7 @@ export default function AdminSubmissionReview() {
           Negative margins stretch it over <main>'s padding so content scrolls cleanly under it. */}
       <div
         className="md:sticky md:-top-8 z-20 md:-mx-8 md:-mt-8 md:px-8 md:pt-8 pb-4 space-y-1"
-        style={{ background: "rgba(255,248,244,0.86)", backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)", borderBottom: "1px solid rgba(26,9,0,0.08)" }}
+        style={{ background: "rgba(255,248,244,0.86)", backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)", borderBottom: "1px solid rgba(22,0,66,0.08)" }}
       >
       <Link href="/admin/submissions" className="inline-flex items-center gap-1.5 text-sm font-bold hover:opacity-80" style={{ color: "var(--p-text-3)" }}><ArrowLeftIcon /> Submissions</Link>
 

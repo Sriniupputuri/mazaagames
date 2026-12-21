@@ -133,14 +133,14 @@ export default function ThemedSelect({
         } ${className}`}
         style={{
           background: "var(--p-field)",
-          border: `1px solid ${open ? "rgba(249,115,22,0.6)" : "var(--p-input-border)"}`,
+          border: `1px solid ${open ? "rgba(255,152,0,0.6)" : "var(--p-input-border)"}`,
           color: selected ? "var(--p-input-text)" : "var(--p-text-4)",
         }}
       >
         <span className="truncate">{selected ? selected.label : placeholder}</span>
         <svg
           className={`${sm ? "w-3 h-3" : "w-4 h-4"} shrink-0 transition-transform`}
-          style={{ color: "#f97316", transform: open ? "rotate(180deg)" : undefined }}
+          style={{ color: "#ff9800", transform: open ? "rotate(180deg)" : undefined }}
           fill="none" stroke="currentColor" viewBox="0 0 24 24"
         >
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M19 9l-7 7-7-7" />
@@ -156,8 +156,8 @@ export default function ThemedSelect({
           style={{
             left: pos.left, width: pos.width, top: pos.top, bottom: pos.bottom, maxHeight: pos.maxHeight,
             background: "var(--p-menu)",
-            border: "1px solid rgba(249,115,22,0.35)",
-            boxShadow: "0 12px 32px rgba(26,9,0,0.18)",
+            border: "1px solid rgba(255,152,0,0.35)",
+            boxShadow: "0 12px 32px rgba(22,0,66,0.18)",
           }}
         >
           {opts.map((o, i) => {
@@ -173,7 +173,7 @@ export default function ThemedSelect({
                 onClick={() => choose(o.value)}
                 className={`flex items-center justify-between gap-2 cursor-pointer rounded-lg ${sm ? "px-2.5 py-1.5 text-xs font-bold" : "px-3 py-2 text-sm font-semibold"}`}
                 style={{
-                  background: isSel ? "linear-gradient(135deg,#f97316,#ea580c)" : isActive ? "rgba(249,115,22,0.15)" : "transparent",
+                  background: isSel ? "linear-gradient(135deg,#ff9800,#ff2975)" : isActive ? "rgba(255,152,0,0.15)" : "transparent",
                   color: isSel ? "#fff" : isActive ? "var(--p-orange)" : "var(--p-text-2)",
                 }}
               >

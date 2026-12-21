@@ -53,14 +53,14 @@ export default function AnimatedBackground() {
         overflow: "hidden", pointerEvents: "none",
       }}
     >
-      {/* ── Faceted low-poly base (peach/orange shapes) ── */}
-      <FacetBackground />
+      {/* ── Faceted low-poly base (the logo's deep purple); the blobs add soft orange / pink glows ── */}
+      <FacetBackground night />
 
       {/* ── Blob 1 — top-left, soft peach ── */}
       <div ref={w1} className="blob-wrap" style={{ top: -240, left: -180 }}>
         <div className="blob-inner" style={{
           width: 720, height: 720,
-          background: "radial-gradient(circle at 40% 40%, rgba(251,146,60,0.12) 0%, rgba(253,186,116,0.06) 50%, transparent 72%)",
+          background: "radial-gradient(circle at 40% 40%, rgba(255,167,38,0.12) 0%, rgba(255,204,128,0.06) 50%, transparent 72%)",
           animationDuration: "22s", animationDelay: "0s",
         }} />
       </div>
@@ -69,7 +69,7 @@ export default function AnimatedBackground() {
       <div ref={w2} className="blob-wrap" style={{ top: -180, right: -220 }}>
         <div className="blob-inner" style={{
           width: 600, height: 600,
-          background: "radial-gradient(circle at 60% 35%, rgba(251,191,36,0.10) 0%, rgba(253,186,116,0.05) 50%, transparent 70%)",
+          background: "radial-gradient(circle at 60% 35%, rgba(255,41,117,0.10) 0%, rgba(255,204,128,0.05) 50%, transparent 70%)",
           animationDuration: "17s", animationDelay: "-6s",
         }} />
       </div>
@@ -78,7 +78,7 @@ export default function AnimatedBackground() {
       <div ref={w3} className="blob-wrap" style={{ top: "38%", left: "-5%" }}>
         <div className="blob-inner" style={{
           width: 560, height: 560,
-          background: "radial-gradient(circle at 50% 50%, rgba(249,115,22,0.09) 0%, rgba(251,146,60,0.04) 50%, transparent 70%)",
+          background: "radial-gradient(circle at 50% 50%, rgba(255,152,0,0.09) 0%, rgba(255,167,38,0.04) 50%, transparent 70%)",
           animationDuration: "28s", animationDelay: "-11s",
         }} />
       </div>
@@ -87,7 +87,7 @@ export default function AnimatedBackground() {
       <div ref={w4} className="blob-wrap" style={{ top: "42%", right: "-8%" }}>
         <div className="blob-inner" style={{
           width: 520, height: 520,
-          background: "radial-gradient(circle at 55% 45%, rgba(253,186,116,0.11) 0%, rgba(251,146,60,0.05) 50%, transparent 70%)",
+          background: "radial-gradient(circle at 55% 45%, rgba(255,204,128,0.11) 0%, rgba(255,167,38,0.05) 50%, transparent 70%)",
           animationDuration: "19s", animationDelay: "-4s",
         }} />
       </div>
@@ -96,7 +96,7 @@ export default function AnimatedBackground() {
       <div ref={w5} className="blob-wrap" style={{ bottom: -260, left: -140 }}>
         <div className="blob-inner" style={{
           width: 700, height: 700,
-          background: "radial-gradient(circle at 40% 60%, rgba(251,191,36,0.08) 0%, rgba(253,186,116,0.04) 48%, transparent 70%)",
+          background: "radial-gradient(circle at 40% 60%, rgba(255,41,117,0.08) 0%, rgba(255,204,128,0.04) 48%, transparent 70%)",
           animationDuration: "24s", animationDelay: "-15s",
         }} />
       </div>
@@ -105,7 +105,7 @@ export default function AnimatedBackground() {
       <div ref={w6} className="blob-wrap" style={{ bottom: -160, right: -160 }}>
         <div className="blob-inner" style={{
           width: 580, height: 580,
-          background: "radial-gradient(circle at 55% 55%, rgba(249,115,22,0.10) 0%, rgba(253,186,116,0.05) 50%, transparent 70%)",
+          background: "radial-gradient(circle at 55% 55%, rgba(255,152,0,0.10) 0%, rgba(255,204,128,0.05) 50%, transparent 70%)",
           animationDuration: "20s", animationDelay: "-8s",
         }} />
       </div>
