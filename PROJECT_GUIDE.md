@@ -12,6 +12,24 @@ This guide covers:
 
 ## 1. Tools and libraries
 
+### Project layout: three frontends + one backend
+
+The website is split into three separate Next.js apps, each deployed on its own subdomain, plus the code they share. They live in one npm workspace (root `package.json`), so a single `npm install` at the root sets up all of them.
+
+| Folder | App | Dev URL | Live URL (planned) |
+|---|---|---|---|
+| `frontend/` | Player site: home, games, profile, info pages | http://localhost:3000 | mazaagames.com |
+| `developer/` | Developer portal: My Games, game overview, upload/test/submit, sign-in | http://localhost:3001 | developers.mazaagames.com |
+| `admin/` | Admin panel: dashboard, submissions, games, issues, categories, users | http://localhost:3002 | admin.mazaagames.com |
+| `shared/` | `@mazaa/shared`: API client (`lib/api.ts`), types, `AuthContext`, sign-in card and buttons, dev UI + QA tool, backgrounds, global stylesheet (`styles/globals.css`), cross-app URLs (`lib/urls.ts`) | — | — |
+| `backend/` | Express API (its own npm project, not in the workspace) | http://localhost:5000 | api.mazaagames.com |
+
+- Import shared code as `@mazaa/shared/...` (for example `@mazaa/shared/lib/api`). Each app's `next.config.ts` has `transpilePackages: ["@mazaa/shared"]`, and each app's `app/globals.css` imports the shared stylesheet.
+- Links between apps must be absolute: use `siteUrl()`, `DEVELOPER_URL` and `ADMIN_URL` from `@mazaa/shared/lib/urls`. They read `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_DEVELOPER_URL` and `NEXT_PUBLIC_ADMIN_URL`, which default to the localhost ports above.
+- Each app has its own sign-in, because the login token is kept in `localStorage`, which is per domain. The player site redirects old `/developer/...` and `/admin/...` links to the new apps.
+- The backend's CORS list allows all three: set `FRONTEND_URL`, `DEVELOPER_URL` and `ADMIN_URL` in `backend/.env`.
+- Discord, Google and Facebook sign-in must list each app's origin (Discord: `<origin>/auth/discord/callback`) in their developer consoles.
+
 ### Frontend (`frontend/`)
 
 | Tool | Version | Used for |
@@ -51,6 +69,7 @@ Backend scripts:
 - `npm run create-admin -- <email> <password> [username]` creates an admin account, or promotes an existing user to admin.
 - `npm run cleanup-uploads` lists uploaded files, on disk and in the R2 bucket, that no game, submission or category uses any more. Add `-- --apply` to delete them. Files from the last 24 hours are always kept.
 - `npm run check-r2` tests the R2 setup without touching the database: it uploads a small file with the API token, downloads it from the public URL, checks its Cache-Control and CORS headers, then deletes it.
+- `npm run rename-qa-pages` copies each old `__mythri-qa.html` in the bucket to `__mazaa-qa.html`, for builds uploaded before the site was renamed from Mythri to Mazaa. It does a dry run by default; add `-- --apply` to copy.
 - `npm run migrate-to-r2` copies files still on local disk to the R2 bucket and rewrites their URLs. It does a dry run by default; add `-- --apply` to copy and update.
 
 **Where uploads are stored:** game ZIPs are **not** kept, and nothing is stored in MongoDB except URLs and check/test reports, which take a few KB. Each ZIP is extracted to `backend/uploads/games/<uuid>/` and the ZIP itself is deleted right after. What happens next depends on `STORAGE_DRIVER` (see *File storage: local or R2 + CDN* below). A daily job (`utils/cleanupUploads.ts`) finds unused uploads, on disk and in the bucket: by default it only logs them (`UPLOAD_CLEANUP=dry`). Set `UPLOAD_CLEANUP=on` in `backend/.env` to let it delete them, or `off` to disable it.
@@ -67,7 +86,7 @@ All storage code is in `backend/src/utils/storage.ts`.
 **Bucket layout (R2):**
 ```
 games/<buildId>/...                 one folder per uploaded build, never changed after upload
-games/<buildId>/<dir>/__mythri-qa.html   the entry page with the QA reporter added
+games/<buildId>/<dir>/__mazaa-qa.html    the entry page with the QA reporter added
 media/<uuid>.<ext>                  thumbnails and other images
 media/videos/<uuid>.<ext>           preview trailers
 ```
@@ -80,14 +99,14 @@ media/videos/<uuid>.<ext>           preview trailers
    - `Cache-Control`: one year `immutable`, 5 minutes for HTML, `no-store` for the QA page
 3. A CDN serves files exactly as stored, so the error reporters are written into the HTML at upload time instead of being added on each request (`qaInject`):
    - `index.html` gets the live reporter.
-   - `__mythri-qa.html` gets the QA reporter.
+   - `__mazaa-qa.html` gets the QA reporter.
 
    The frontend picks the right URL in `frontend/lib/gameUrls.ts`.
 4. Re-running the checks (`/recheck`) downloads the build to a temp folder, checks it there, then deletes the temp folder.
 5. Deleting or replacing a build deletes its `games/<buildId>/` prefix in the bucket.
 
 **Setting up R2 (one time):**
-1. In the Cloudflare dashboard, go to **R2**, **Create bucket**, and name it `mythri-games`.
+1. In the Cloudflare dashboard, go to **R2**, **Create bucket**, and name it `mazaagames`.
 2. Under **Settings → Custom Domains**, connect two domains to the bucket: `cdn.<your-domain>` (media) and `games.<your-domain>` (games). The domain must be on Cloudflare. Requests to these domains go through Cloudflare's CDN cache. The `r2.dev` URL is rate-limited and only for testing.
 3. Under **Settings → CORS policy**, add this rule. Games load their own scripts as `crossorigin`, and inside the sandboxed iframe the request's origin is `null`.
    ```json
@@ -116,7 +135,7 @@ media/videos/<uuid>.<ext>           preview trailers
    - **Cache eligibility:** Eligible for cache
    - **Edge TTL:** Use cache-control header if present
 
-   The backend already sets `Cache-Control` on every object (see step 2 of "How an upload works with R2"). With this rule, Cloudflare follows those headers: build files are cached for a year, `index.html` for 5 minutes, and `__mythri-qa.html` is never cached.
+   The backend already sets `Cache-Control` on every object (see step 2 of "How an upload works with R2"). With this rule, Cloudflare follows those headers: build files are cached for a year, `index.html` for 5 minutes, and `__mazaa-qa.html` is never cached.
 
    Also set **Caching → Configuration → Browser Cache TTL** to **Respect Existing Headers**. Otherwise Cloudflare sends browsers a 4-hour `max-age` on `index.html` in place of the 5 minutes, and players keep an old build for hours after an update.
 7. Move the existing uploads:
@@ -219,8 +238,8 @@ Component: `frontend/components/dev/QaTool.tsx`. Server side: `backend/src/utils
 How it works:
 
 1. The developer picks a device frame: Desktop 1280×720, Laptop 1024×640, Tablet 820×1180, Phone portrait 390×844 or Phone landscape 844×390. Then they click **Start test**.
-2. The game loads in a sandboxed **iframe** at `build.url?mythri_qa=1`.
-3. Because of `?mythri_qa=1`, the backend middleware `qaInject` adds a small **reporter script** at the top of the game's `<head>`. The game runs on a different origin from the portal, so this script is the only way to see inside it. Normal players never get the script.
+2. The game loads in a sandboxed **iframe** at `build.url?mazaa_qa=1`.
+3. Because of `?mazaa_qa=1`, the backend middleware `qaInject` adds a small **reporter script** at the top of the game's `<head>`. The game runs on a different origin from the portal, so this script is the only way to see inside it. Normal players never get the script.
 4. The reporter sends events to the QA page with `postMessage`:
    - `js-error`: uncaught errors and unhandled promise rejections
    - `resource-error`: failed `<script>`, `<img>` and other loads, failed `fetch` calls and failed XHR requests
@@ -228,7 +247,7 @@ How it works:
    - `load`, `dom-ready`, and the number of `canvas` elements
    - `perf`: FPS and JS heap memory, every 2 seconds
    - Playgama Bridge: detected platform, `game_ready`, other `sendMessage` calls, and ad calls (`showInterstitial`, `showRewarded`, `showBanner`)
-   - A game that does not use Bridge can call `window.mythriGameReady()` to report that it is ready.
+   - A game that does not use Bridge can call `window.mazaaGameReady()` to report that it is ready. The old name `window.mythriGameReady()` still works.
 5. The developer plays the game: menus, a round, an ad. **Simulate tab hidden** tells the game the tab is hidden (`visibilitychange` plus `blur`/`focus`), to check that it pauses and mutes.
 6. A live log and stat tiles (load time, ready signal, average FPS, peak memory, error counts) update as the game runs.
 7. **Finish & save results** unlocks after about 8 seconds, or 4 seconds if the game has finished loading. It sends the measurements to `POST /api/developer/submissions/:id/qa`.
@@ -302,7 +321,7 @@ Admins can also add a game directly (`/admin/games` → `POST /api/admin/upload-
 
 Once a game is live, problems are caught in three ways:
 
-1. **Live error reporter (hosted games only).** The public player loads games from `/uploads/games/` with `?mythri_live=1`. The backend (`qaInject.ts`) then adds a tiny script that only reports the page load, uncaught errors and files that failed to load. It sends at most 20 messages. The player passes up to 5 distinct errors per page view to `POST /api/games/:id/issues` (`source: "auto"`).
+1. **Live error reporter (hosted games only).** The public player loads games from `/uploads/games/` with `?mazaa_live=1`. The backend (`qaInject.ts`) then adds a tiny script that only reports the page load, uncaught errors and files that failed to load. It sends at most 20 messages. The player passes up to 5 distinct errors per page view to `POST /api/games/:id/issues` (`source: "auto"`).
 2. **"This game failed to load" screen.** `GamePlayer.tsx` shows this screen, with **Try again** and **Report a problem** buttons, in two cases:
    - the game has not loaded after 30 seconds, or
    - a hosted game's frame loaded but the reporter never started, which means the page was not the game (for example, a 404 because the build files are missing).
@@ -325,10 +344,12 @@ cd backend
 npm install
 npm run dev          # http://localhost:5000  (needs backend/.env)
 
-# frontend
-cd frontend
+# frontends (from the project root; one install for all three)
 npm install
-npm run dev          # http://localhost:3000  (needs frontend/.env.local)
+npm run dev:web        # player site      http://localhost:3000
+npm run dev:developer  # developer portal http://localhost:3001
+npm run dev:admin      # admin panel      http://localhost:3002
+# each app reads its own .env.local (frontend/, developer/, admin/)
 ```
 
 The QA tool needs the backend to be reachable. If the log says *"reporter not connected"*, check that the API is running and that `build.url` points to it.

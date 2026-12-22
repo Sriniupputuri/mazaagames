@@ -114,7 +114,7 @@ export function addMessage(sub: ISubmission, user: IUser | null, text: string) {
   const role = !user ? "system" : user.role === "admin" ? "admin" : "developer";
   sub.messages.push({
     author: user?._id as mongoose.Types.ObjectId,
-    authorName: user ? user.username : "Mythri Games",
+    authorName: user ? user.username : "Mazaa Games",
     authorRole: role,
     text: text.slice(0, 4000),
     createdAt: new Date(),
@@ -155,7 +155,7 @@ export async function publishSubmission(sub: ISubmission, developer: IUser | nul
     instructions: sub.instructions,
     category: sub.category,
     tags: sub.tags,
-    publisher: sub.publisher || developer?.studioName || developer?.username || "Mythri Games",
+    publisher: sub.publisher || developer?.studioName || developer?.username || "Mazaa Games",
     mobileCompatibility: sub.supportedDevices.some((d) => d !== "Desktop") ? ["iOS", "Android"] : [],
     genders: sub.genders,
     ageGroups: sub.ageGroups,

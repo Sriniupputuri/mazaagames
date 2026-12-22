@@ -1,5 +1,5 @@
-import { Game } from "@/types";
-import { GENDER_OPTIONS, AGE_GROUP_OPTIONS } from "@/data/gameMeta";
+import { Game } from "@mazaa/shared/types";
+import { GENDER_OPTIONS, AGE_GROUP_OPTIONS } from "@mazaa/shared/data/gameMeta";
 
 interface GameInfoPanelProps {
   game: Game;

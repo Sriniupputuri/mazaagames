@@ -43,7 +43,7 @@ const GameSchema = new Schema<IGame>(
     rating:      { type: Number, default: 0 },
     likes:       { type: Number, default: 0 },
     dislikes:    { type: Number, default: 0 },
-    publisher:   { type: String, default: "Mythri Games", trim: true },
+    publisher:   { type: String, default: "Mazaa Games", trim: true },
     mobileCompatibility: { type: [String], default: ["iOS", "Android"] },
     genders:     { type: [String], default: ["Male", "Female"] },
     ageGroups:   { type: [String], default: ["Kids", "Teens", "YoungAdults", "Adults", "Seniors"] },

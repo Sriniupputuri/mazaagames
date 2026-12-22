@@ -6,4 +6,8 @@ Thumbs.db
 .claude/settings.local.json
 .claude/scheduled_tasks.lock
 .claude
+PROJECT_GUIDE
 
+
+# dependencies (npm workspaces install to the root)
+/node_modules

@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { DEVELOPER_URL } from "@mazaa/shared/lib/urls";
 import { useRouter } from "next/navigation";
-import { api } from "@/lib/api";
+import { api } from "@mazaa/shared/lib/api";
 import {
   BLOG_TEXT, CAREERS_TEXT, CONTACT_CARDS, CONTACT_EMAIL, DEV_REQUIREMENTS, DEV_STEPS,
   PRIVACY_SECTIONS, SOCIALS, TERMS_SECTIONS, type Section,
@@ -105,7 +106,7 @@ export function DevelopersPanel() {
         </ul>
       </div>
       <div className="flex flex-wrap items-center gap-2 pt-1">
-        <Link href="/developer" className="dial-popup-btn is-primary">Open the developer portal</Link>
+        <Link href={DEVELOPER_URL} className="dial-popup-btn is-primary">Open the developer portal</Link>
         <Link href="/developers" className="dial-popup-btn ml-auto">Full page</Link>
       </div>
     </div>

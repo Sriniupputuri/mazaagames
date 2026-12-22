@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { DEVELOPER_URL, ADMIN_URL } from "@mazaa/shared/lib/urls";
 import Link from "next/link";
 import Image from "next/image";
 import { Icon } from "@iconify/react";
-import { useAuth } from "@/contexts/AuthContext";
-import { api } from "@/lib/api";
-import { Game, User } from "@/types";
+import { useAuth } from "@mazaa/shared/contexts/AuthContext";
+import { api } from "@mazaa/shared/lib/api";
+import { Game, User } from "@mazaa/shared/types";
 
 /** The profile, compact, for the pop-up over the logo bubble; signed out, a prompt to sign in. */
 export default function ProfilePanel({ onClose }: { onClose: () => void }) {
@@ -151,8 +152,8 @@ export default function ProfilePanel({ onClose }: { onClose: () => void }) {
 
       {/* Footer actions */}
       <div className="flex flex-wrap items-center gap-2 pt-1">
-        {user.role === "developer" && <Link href="/developer" className="dial-popup-btn is-primary">Developer Portal</Link>}
-        {user.role === "admin" && <Link href="/admin" className="dial-popup-btn is-primary">Admin Panel</Link>}
+        {user.role === "developer" && <Link href={DEVELOPER_URL} className="dial-popup-btn is-primary">Developer Portal</Link>}
+        {user.role === "admin" && <Link href={ADMIN_URL} className="dial-popup-btn is-primary">Admin Panel</Link>}
         <Link href="/profile" className="dial-popup-btn">Full profile</Link>
         <button type="button" onClick={signOut} className="dial-popup-btn ml-auto cursor-pointer">Sign out</button>
       </div>

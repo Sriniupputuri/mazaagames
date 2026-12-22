@@ -7,9 +7,9 @@ import GameGrid from "@/components/GameGrid";
 import AboutSection from "@/components/AboutSection";
 import CategorySection, { CategoryFilter } from "@/components/CategorySection";
 import AdSlot from "@/components/AdSlot";
-import { api } from "@/lib/api";
-import { getCategoryMeta, CategoryMeta } from "@/data/categoryContent";
-import { Game } from "@/types";
+import { api } from "@mazaa/shared/lib/api";
+import { getCategoryMeta, CategoryMeta } from "@mazaa/shared/data/categoryContent";
+import { Game } from "@mazaa/shared/types";
 
 function useDebounce<T>(value: T, delay = 350): T {
   const [d, setD] = useState(value);

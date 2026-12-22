@@ -1,16 +1,17 @@
 {
-  "name": "mythri-games",
+  "name": "mazaa-games",
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev -p 3000",
     "dev:https": "next dev --experimental-https",
     "build": "next build",
-    "start": "next start",
+    "start": "next start -p 3000",
     "lint": "eslint"
   },
   "dependencies": {
     "@iconify/react": "^6.0.2",
+    "@mazaa/shared": "*",
     "motion": "^15.0.3",
     "next": "16.2.9",
     "react": "19.2.4",

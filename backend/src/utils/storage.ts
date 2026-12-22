@@ -6,7 +6,7 @@ import { Readable } from "stream";
 import { pipeline } from "stream/promises";
 import mime from "mime-types";
 import {
-  S3Client, PutObjectCommand, GetObjectCommand, ListObjectsV2Command, DeleteObjectsCommand,
+  S3Client, PutObjectCommand, GetObjectCommand, ListObjectsV2Command, DeleteObjectsCommand, CopyObjectCommand,
 } from "@aws-sdk/client-s3";
 import { GAMES_DIR, UPLOADS_DIR } from "./gameZip";
 import { injectReporter } from "./qaInject";
@@ -20,17 +20,23 @@ import { injectReporter } from "./qaInject";
  *
  * Bucket layout (R2):
  *   games/<buildId>/...                 one folder per uploaded build; never changed after upload
- *   games/<buildId>/<dir>/__mythri-qa.html   copy of the entry page with the QA reporter
+ *   games/<buildId>/<dir>/__mazaa-qa.html    copy of the entry page with the QA reporter
  *   media/<uuid>.<ext>                  thumbnails and other images
  *   media/videos/<uuid>.<ext>           preview trailers
  *
  * A CDN serves files exactly as stored, so the error reporters that qaInject adds on
  * request in local mode are written into the HTML once, at upload time:
  *   - the entry index.html gets the small live reporter (used by the public player)
- *   - __mythri-qa.html next to it gets the full QA reporter (used by the QA tool)
+ *   - __mazaa-qa.html next to it gets the full QA reporter (used by the QA tool)
  */
 
-export const QA_PAGE = "__mythri-qa.html";
+export const QA_PAGE = "__mazaa-qa.html";
+/** The QA page's name before the rebrand. Builds uploaded earlier may still have it. */
+export const LEGACY_QA_PAGE = "__mythri-qa.html";
+const isQaPage = (name: string) => {
+  const base = path.posix.basename(name.replace(/\\/g, "/"));
+  return base === QA_PAGE || base === LEGACY_QA_PAGE;
+};
 
 const env = (k: string) => (process.env[k] || "").trim();
 const trimSlash = (s: string) => s.replace(/\/+$/, "");
@@ -101,7 +107,7 @@ export function headersFor(rel: string): { ContentType: string; ContentEncoding?
     ...(enc ? { ContentEncoding: enc } : {}),
     // Build folders never change, so everything in them can be cached for a year. HTML
     // gets a short lifetime so a fix to the reporter or a hand-patched page shows up quickly.
-    CacheControl: path.basename(name) === QA_PAGE ? "no-store"
+    CacheControl: isQaPage(name) ? "no-store"
       : html ? "public, max-age=300"
       : "public, max-age=31536000, immutable",
   };
@@ -151,6 +157,16 @@ export async function deleteRemoteKeys(keys: string[]): Promise<void> {
   }
 }
 
+/** Copies an object inside the bucket, keeping its content type and cache headers. */
+export async function copyRemoteObject(from: string, to: string): Promise<void> {
+  await s3().send(new CopyObjectCommand({
+    Bucket: bucket(),
+    CopySource: `${bucket()}/${from.split("/").map(encodeURIComponent).join("/")}`,
+    Key: to,
+    MetadataDirective: "COPY",
+  }));
+}
+
 export async function deleteRemotePrefix(prefix: string): Promise<void> {
   if (!prefix.endsWith("/")) throw new Error("Refusing to delete a prefix that is not a folder");
   await deleteRemoteKeys((await listRemote(prefix)).map((o) => o.key));
@@ -194,7 +210,7 @@ export async function publishBuild(folder: string, entry: string, opts: { keepLo
   const dir = path.join(GAMES_DIR, folder);
   const prefix = `games/${folder}/`;
   try {
-    const files = (await walk(dir)).filter((rel) => path.posix.basename(rel) !== QA_PAGE);
+    const files = (await walk(dir)).filter((rel) => !isQaPage(rel));
     await inPool(files, 8, async (rel) => {
       if (rel === entry) return; // written below, with the live reporter
       await putFile(prefix + rel, path.join(dir, rel));
@@ -233,10 +249,10 @@ export async function withBuildDir<T>(folder: string, fn: (dir: string) => Promi
   const local = path.join(GAMES_DIR, folder);
   if (!isRemote() || fs.existsSync(local)) return fn(local);
 
-  const tmp = path.join(os.tmpdir(), `mythri-build-${crypto.randomUUID()}`);
+  const tmp = path.join(os.tmpdir(), `mazaa-build-${crypto.randomUUID()}`);
   const prefix = `games/${folder}/`;
   try {
-    const objects = (await listRemote(prefix)).filter((o) => path.posix.basename(o.key) !== QA_PAGE);
+    const objects = (await listRemote(prefix)).filter((o) => !isQaPage(o.key));
     await inPool(objects, 8, async (o) => {
       const target = path.resolve(tmp, o.key.slice(prefix.length));
       if (!target.startsWith(tmp + path.sep)) return;

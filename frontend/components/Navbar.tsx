@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useRef, useEffect } from "react";
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuth } from "@mazaa/shared/contexts/AuthContext";
 import AuthModal from "./AuthModal";
-import { api } from "@/lib/api";
-import { Game } from "@/types";
+import { api } from "@mazaa/shared/lib/api";
+import { Game } from "@mazaa/shared/types";
 
 interface NavbarProps {
   onSearch?: (query: string) => void;

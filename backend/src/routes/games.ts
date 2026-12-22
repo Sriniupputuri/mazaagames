@@ -204,7 +204,7 @@ router.delete("/:id", protect, adminOnly, asyncHandler(async (req: Request, res:
       if (sub.build?.url === game.embedUrl) sub.build = undefined;
       sub.status = "draft";
       sub.history.push({ status: "draft", by: req.user!._id as never, note: "Published game removed by an admin", at: new Date() });
-      sub.messages.push({ author: undefined as never, authorName: "Mythri Games", authorRole: "system", text: "Your published game was removed from the portal by an admin.", createdAt: new Date() });
+      sub.messages.push({ author: undefined as never, authorName: "Mazaa Games", authorRole: "system", text: "Your published game was removed from the portal by an admin.", createdAt: new Date() });
       await sub.save();
     }
   }

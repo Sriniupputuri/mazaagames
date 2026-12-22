@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { api } from "@/lib/api";
+import { api } from "@mazaa/shared/lib/api";
 import Footer from "@/components/Footer";
 import { CONTACT_CARDS, SOCIALS } from "@/components/siteContent";
 

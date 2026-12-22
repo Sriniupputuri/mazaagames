@@ -3,8 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import BubbleField from "@/components/BubbleField";
 import HomeAd, { homeAdRect } from "@/components/HomeAd";
-import { api } from "@/lib/api";
-import { Game } from "@/types";
+import { api } from "@mazaa/shared/lib/api";
+import { Game } from "@mazaa/shared/types";
 import type { CategoryFilter } from "@/components/CategorySection";
 
 export default function HomePage() {

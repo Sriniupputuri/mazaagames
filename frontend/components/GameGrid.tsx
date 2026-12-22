@@ -1,6 +1,6 @@
 import GameCard from "./GameCard";
 import LogoCardFixed from "./LogoCardFixed";
-import { Game } from "@/types";
+import { Game } from "@mazaa/shared/types";
 
 interface GameGridProps {
   games: Game[];

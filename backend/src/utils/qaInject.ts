@@ -4,7 +4,7 @@ import { Request, Response, NextFunction } from "express";
 import { GAMES_DIR } from "./gameZip";
 
 /*
- * When the QA tool loads a game with ?mythri_qa=1, its HTML is served with a
+ * When the QA tool loads a game with ?mazaa_qa=1, its HTML is served with a
  * small reporter script injected at the top of <head>. The game runs on another
  * origin than the portal, so this is the only way to see its errors: the
  * reporter forwards them to the QA page with postMessage. It changes nothing
@@ -12,7 +12,7 @@ import { GAMES_DIR } from "./gameZip";
  */
 const REPORTER = `<script>(function(){
 if(window.parent===window)return;
-var send=function(kind,data){try{parent.postMessage({source:"mythri-qa",kind:kind,data:data||{},t:Math.round(performance.now())},"*")}catch(e){}};
+var send=function(kind,data){try{parent.postMessage({source:"mazaa-qa",kind:kind,data:data||{},t:Math.round(performance.now())},"*")}catch(e){}};
 var fmt=function(a){try{return typeof a==="string"?a:(a instanceof Error?(a.stack||a.message):JSON.stringify(a))}catch(_){return String(a)}};
 window.addEventListener("error",function(e){var t=e.target;
  if(t&&t!==window&&(t.src||t.href)){send("resource-error",{url:t.src||t.href,tag:t.tagName});return}
@@ -27,28 +27,30 @@ document.addEventListener("DOMContentLoaded",function(){send("dom-ready")});
 window.addEventListener("load",function(){send("load");setTimeout(function(){var c=document.querySelectorAll("canvas");send("canvas",{count:c.length})},3000)});
 var frames=0,last=performance.now();(function tick(){frames++;requestAnimationFrame(tick)})();
 setInterval(function(){var now=performance.now(),m=performance.memory;send("perf",{fps:Math.round(frames*1000/(now-last)),memMb:m?Math.round(m.usedJSHeapSize/1048576):null,hidden:document.hidden});frames=0;last=now},2000);
+window.mazaaGameReady=function(){send("game-ready",{via:"mazaaGameReady"})};
+// Old name, kept so games written against it still report ready
 window.mythriGameReady=function(){send("game-ready",{via:"mythriGameReady"})};
 var tries=0,iv=setInterval(function(){var b=window.bridge;
- if(b&&b.platform&&typeof b.platform.sendMessage==="function"&&!b.__mythriQa){b.__mythriQa=true;send("bridge",{platform:b.platform.id||null});
+ if(b&&b.platform&&typeof b.platform.sendMessage==="function"&&!b.__mazaaQa){b.__mazaaQa=true;send("bridge",{platform:b.platform.id||null});
   var sm=b.platform.sendMessage;b.platform.sendMessage=function(msg){send(msg==="game_ready"?"game-ready":"bridge-message",{message:String(msg)});return sm.apply(b.platform,arguments)};
   if(b.advertisement){["showInterstitial","showRewarded","showBanner"].forEach(function(fn){var f=b.advertisement[fn];if(typeof f==="function"){b.advertisement[fn]=function(){send("ad-call",{type:fn});return f.apply(b.advertisement,arguments)}}})}
   clearInterval(iv)}
  if(++tries>1200)clearInterval(iv)},50);
-window.addEventListener("message",function(e){if(e.source===parent&&e.data&&e.data.source==="mythri-qa-host"&&e.data.kind==="visibility"){
+window.addEventListener("message",function(e){if(e.source===parent&&e.data&&e.data.source==="mazaa-qa-host"&&e.data.kind==="visibility"){
  try{Object.defineProperty(document,"hidden",{configurable:true,get:function(){return e.data.hidden}});Object.defineProperty(document,"visibilityState",{configurable:true,get:function(){return e.data.hidden?"hidden":"visible"}})}catch(_){}
  document.dispatchEvent(new Event("visibilitychange"));window.dispatchEvent(new Event(e.data.hidden?"blur":"focus"))}});
 send("reporter-ready");
 })();</script>`;
 
 /*
- * A much smaller reporter for the public player (?mythri_live=1). It only sends
+ * A much smaller reporter for the public player (?mazaa_live=1). It only sends
  * what the portal needs to notice a broken game: the page load, uncaught
  * errors and files that fail to load. It does not wrap fetch/XHR or console,
  * samples nothing on a timer, and stops after 20 messages.
  */
 const LIVE_REPORTER = `<script>(function(){
 if(window.parent===window)return;
-var n=0,send=function(kind,data){if(++n>20)return;try{parent.postMessage({source:"mythri-live",kind:kind,data:data||{}},"*")}catch(e){}};
+var n=0,send=function(kind,data){if(++n>20)return;try{parent.postMessage({source:"mazaa-live",kind:kind,data:data||{}},"*")}catch(e){}};
 window.addEventListener("error",function(e){var t=e.target;
  if(t&&t!==window&&(t.src||t.href)){send("resource-error",{url:t.src||t.href});return}
  send("js-error",{message:String(e.message)})},true);
@@ -67,7 +69,10 @@ export function injectReporter(html: string, mode: "qa" | "live"): string {
 // Local storage only: adds the reporter on request. With R2 the reporter is written
 // into the stored HTML at upload time instead (see storage.ts).
 export function qaInject(req: Request, res: Response, next: NextFunction): void {
-  const mode = req.query.mythri_qa === "1" ? "qa" : req.query.mythri_live === "1" ? "live" : null;
+  // The mythri_* flags are the names from before the rebrand, still accepted for old links
+  const q = req.query;
+  const mode = q.mazaa_qa === "1" || q.mythri_qa === "1" ? "qa"
+    : q.mazaa_live === "1" || q.mythri_live === "1" ? "live" : null;
   if (!mode || !/\.html?$/i.test(req.path)) return next();
   let rel: string;
   try { rel = decodeURIComponent(req.path.replace(/^\/+/, "")); } catch { return next(); }

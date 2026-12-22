@@ -3,7 +3,7 @@
 import { useState, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { Game } from "@/types";
+import { Game } from "@mazaa/shared/types";
 
 interface GameCardProps {
   game: Game;

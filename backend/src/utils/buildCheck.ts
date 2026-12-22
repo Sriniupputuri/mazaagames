@@ -111,7 +111,7 @@ export async function runBuildChecks(buildDir: string, entry: string): Promise<B
     "index.html at the ZIP root",
     entryDir ? "warn" : "pass",
     entryDir
-      ? `index.html is inside "${entryDir}". It works on Mythri Games, but most portals (including Playgama) require it at the ZIP root.`
+      ? `index.html is inside "${entryDir}". It works on Mazaa Games, but most portals (including Playgama) require it at the ZIP root.`
       : "index.html found at the root of the archive."
   );
 

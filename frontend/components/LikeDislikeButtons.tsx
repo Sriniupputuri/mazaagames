@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { useAuth } from "@/contexts/AuthContext";
-import { api } from "@/lib/api";
+import { useAuth } from "@mazaa/shared/contexts/AuthContext";
+import { api } from "@mazaa/shared/lib/api";
 
 interface Props {
   gameId: string;

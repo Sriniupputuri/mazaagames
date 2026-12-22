@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Icon } from "@iconify/react";
-import { CategoryMeta } from "@/data/categoryContent";
-import { Game } from "@/types";
+import { CategoryMeta } from "@mazaa/shared/data/categoryContent";
+import { Game } from "@mazaa/shared/types";
 
 interface Props {
   activeMeta?: CategoryMeta;

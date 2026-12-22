@@ -2,9 +2,10 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { useAuth } from "@/contexts/AuthContext";
-import AuthCard from "@/components/AuthCard";
+import { useAuth } from "@mazaa/shared/contexts/AuthContext";
+import AuthCard from "@mazaa/shared/components/AuthCard";
 import ExitButton from "@/components/ExitButton";
+import ScrollLogo from "@/components/ScrollLogo";
 import Footer from "@/components/Footer";
 
 export default function LoginPage() {
@@ -22,8 +23,9 @@ export default function LoginPage() {
   return (
     <div className="poki-bg relative flex flex-col min-h-screen">
       <ExitButton />
+      <ScrollLogo />
       <div className="relative z-10 flex flex-col flex-1">
-        <main className="flex-1 max-w-screen-xl mx-auto w-full px-4 md:px-10 lg:px-16 xl:px-20 pt-28 pb-16 flex items-center justify-center">
+        <main className="flex-1 max-w-screen-xl mx-auto w-full px-4 md:px-10 lg:px-16 xl:px-20 pt-40 md:pt-60 pb-16 flex items-center justify-center">
           {loading || user ? (
             <div
               className="w-10 h-10 rounded-full border-4 animate-spin"

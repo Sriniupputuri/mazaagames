@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import { DEVELOPER_URL } from "@mazaa/shared/lib/urls";
 import Link from "next/link";
 import Footer from "@/components/Footer";
 import ExitButton from "@/components/ExitButton";
+import ScrollLogo from "@/components/ScrollLogo";
 import { DEV_REQUIREMENTS, DEV_STEPS } from "@/components/siteContent";
 
 export const metadata: Metadata = {
@@ -13,8 +15,9 @@ export default function DevelopersPage() {
   return (
     <div className="poki-bg relative flex flex-col min-h-screen">
       <ExitButton />
+      <ScrollLogo />
       <div className="relative z-10 flex flex-col flex-1">
-        <main className="flex-1 max-w-screen-lg mx-auto w-full px-4 md:px-10 lg:px-16 xl:px-20 pt-28 pb-16">
+        <main className="flex-1 max-w-screen-lg mx-auto w-full px-4 md:px-10 lg:px-16 xl:px-20 pt-40 md:pt-60 pb-16">
           {/* Steps */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-12">
             {DEV_STEPS.map((step) => (
@@ -61,7 +64,7 @@ export default function DevelopersPage() {
               Ready to submit your game?
             </p>
             <Link
-              href="/developer"
+              href={DEVELOPER_URL}
               className="px-10 py-4 rounded-full font-extrabold text-base text-white transition-all duration-200 hover:-translate-y-1 hover:shadow-xl"
               style={{
                 background: "linear-gradient(135deg,#ff9800,#ff2975)",

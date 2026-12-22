@@ -37,7 +37,7 @@ const INNER_TYPES: Record<string, string> = {
 // their own scripts as `crossorigin` modules, so the browser sends an Origin
 // header (the API's own origin, or "null") that the API allow-list rejects.
 // These are public static files sent without credentials, so any origin may read them.
-// The QA tool loads games with ?mythri_qa=1 to get an error reporter injected (see qaInject)
+// The QA tool loads games with ?mazaa_qa=1 to get an error reporter injected (see qaInject)
 app.use("/uploads/games", cors(), qaInject);
 app.use(
   "/uploads",
@@ -59,11 +59,22 @@ app.use(
 );
 
 // Middleware
-// Both http/https localhost:3000 are allowed since Facebook Login requires HTTPS
-// even in local dev, while everything else works fine over plain HTTP.
-const allowedOrigins = [process.env.FRONTEND_URL, "http://localhost:3000", "https://localhost:3000"].filter(
-  (o): o is string => Boolean(o)
-);
+// Three frontends call this API: the player site, the developer portal and the admin panel.
+// FRONTEND_URL, DEVELOPER_URL and ADMIN_URL are their live origins; CORS_ORIGINS can add more
+// (comma-separated). The localhost ports are the dev servers; https://localhost:3000 is there
+// because Facebook Login requires HTTPS even in local dev.
+const allowedOrigins = [
+  process.env.FRONTEND_URL,
+  process.env.DEVELOPER_URL,
+  process.env.ADMIN_URL,
+  ...(process.env.CORS_ORIGINS ?? "").split(","),
+  "http://localhost:3000",
+  "https://localhost:3000",
+  "http://localhost:3001",
+  "http://localhost:3002",
+]
+  .map((o) => o?.trim().replace(/\/+$/, ""))
+  .filter((o): o is string => Boolean(o));
 app.use(
   cors({
     origin: (origin, callback) => {

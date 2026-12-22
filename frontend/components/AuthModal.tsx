@@ -2,8 +2,8 @@
 
 import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
-import { useAuth } from "@/contexts/AuthContext";
-import GoogleSignInButton from "@/components/GoogleSignInButton";
+import { useAuth } from "@mazaa/shared/contexts/AuthContext";
+import GoogleSignInButton from "@mazaa/shared/components/GoogleSignInButton";
 
 interface Props {
   isOpen: boolean;

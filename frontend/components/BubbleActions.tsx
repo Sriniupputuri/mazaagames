@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Icon } from "@iconify/react";
-import { useAuth } from "@/contexts/AuthContext";
-import { api } from "@/lib/api";
+import { useAuth } from "@mazaa/shared/contexts/AuthContext";
+import { api } from "@mazaa/shared/lib/api";
 import { AnimatePresence, MotionConfig } from "motion/react";
 import RotaryDial, { type DialItem } from "@/components/RotaryDial";
 import DialPopup from "@/components/DialPopup";
@@ -307,7 +307,7 @@ export default function BubbleActions({ counterR, halo, fieldWidth, onSearch, on
         innerR={counterR}
         outerR={R}
         centreBottom={centreBottom}
-        storageKey="mythri.dialRotation"
+        storageKey="mazaa.dialRotation"
         ariaLabel="Site menu"
       />
 

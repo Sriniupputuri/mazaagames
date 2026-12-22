@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { Icon } from "@iconify/react";
-import { api } from "@/lib/api";
-import { Category } from "@/types";
+import { api } from "@mazaa/shared/lib/api";
+import { Category } from "@mazaa/shared/types";
 
 export interface CategoryFilter {
   type: "category" | "tag";

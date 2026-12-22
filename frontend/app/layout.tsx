@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { Nunito } from "next/font/google";
 import Script from "next/script";
-import { AuthProvider } from "@/contexts/AuthContext";
-import AnimatedBackground from "@/components/AnimatedBackground";
+import { AuthProvider } from "@mazaa/shared/contexts/AuthContext";
+import AnimatedBackground from "@mazaa/shared/components/AnimatedBackground";
 import GlobalLogoCard from "@/components/GlobalLogoCard";
 import "./globals.css";
 

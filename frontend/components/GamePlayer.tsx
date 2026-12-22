@@ -2,9 +2,9 @@
 
 import { useState, useRef, useEffect, useCallback } from "react";
 import Image from "next/image";
-import { Game, PLAYER_REPORT_REASONS } from "@/types";
-import { api } from "@/lib/api";
-import { isHostedGame, liveGameUrl } from "@/lib/gameUrls";
+import { Game, PLAYER_REPORT_REASONS } from "@mazaa/shared/types";
+import { api } from "@mazaa/shared/lib/api";
+import { isHostedGame, liveGameUrl } from "@mazaa/shared/lib/gameUrls";
 import FavoriteButton from "@/components/FavoriteButton";
 import LikeDislikeButtons from "@/components/LikeDislikeButtons";
 
@@ -128,7 +128,8 @@ export default function GamePlayer({ game }: GamePlayerProps) {
     const onMessage = (e: MessageEvent) => {
       if (e.source !== iframeRef.current?.contentWindow) return;
       const msg = e.data as { source?: string; kind?: string; data?: { message?: string; url?: string } };
-      if (msg?.source !== "mythri-live") return;
+      // "mythri-live" is what games uploaded before the rebrand still send
+      if (msg?.source !== "mazaa-live" && msg?.source !== "mythri-live") return;
       switch (msg.kind) {
         case "reporter-ready": reporterSeen.current = true; break;
         case "load": setLoaded(true); break;

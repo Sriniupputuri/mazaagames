@@ -9,9 +9,9 @@ import LogoCardFixed from "@/components/LogoCardFixed";
 import Footer from "@/components/Footer";
 import AdSlot from "@/components/AdSlot";
 import GameInfoPanel from "@/components/GameInfoPanel";
-import { api } from "@/lib/api";
-import { Game } from "@/types";
-import { useAuth } from "@/contexts/AuthContext";
+import { api } from "@mazaa/shared/lib/api";
+import { Game } from "@mazaa/shared/types";
+import { useAuth } from "@mazaa/shared/contexts/AuthContext";
 
 function Thumb({ game }: { game: Game }) {
   return (

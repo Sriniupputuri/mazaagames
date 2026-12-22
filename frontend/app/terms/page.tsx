@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Footer from "@/components/Footer";
 import ExitButton from "@/components/ExitButton";
+import ScrollLogo from "@/components/ScrollLogo";
 import { TERMS_SECTIONS } from "@/components/siteContent";
 
 export const metadata: Metadata = {
@@ -12,8 +13,9 @@ export default function TermsOfServicePage() {
   return (
     <div className="poki-bg relative flex flex-col min-h-screen">
       <ExitButton />
+      <ScrollLogo />
       <div className="relative z-10 flex flex-col flex-1">
-        <main className="flex-1 max-w-screen-md mx-auto w-full px-4 md:px-10 lg:px-16 xl:px-20 pt-28 pb-16">
+        <main className="flex-1 max-w-screen-md mx-auto w-full px-4 md:px-10 lg:px-16 xl:px-20 pt-40 md:pt-60 pb-16">
           <div className="flex flex-col gap-4">
             {TERMS_SECTIONS.map((section) => (
               <div

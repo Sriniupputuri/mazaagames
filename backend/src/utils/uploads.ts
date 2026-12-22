@@ -61,7 +61,7 @@ const videoUpload = multer({
 const zipUpload = multer({
   storage: multer.diskStorage({
     destination: os.tmpdir(),
-    filename: (_req, _file, cb) => cb(null, `mythri-game-${crypto.randomUUID()}.zip`),
+    filename: (_req, _file, cb) => cb(null, `mazaa-game-${crypto.randomUUID()}.zip`),
   }),
   limits: { fileSize: MAX_ZIP_BYTES },
   fileFilter: (_req, file, cb) => {

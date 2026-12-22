@@ -133,7 +133,7 @@ export async function cleanupUploads(mode: "on" | "dry" = "on"): Promise<Cleanup
   // Temp ZIPs from interrupted uploads (multer writes them to the OS temp folder)
   const tmp = os.tmpdir();
   for (const name of await fs.promises.readdir(tmp).catch(() => [] as string[])) {
-    if (!/^mythri-game-[0-9a-f-]{36}\.zip$/i.test(name)) continue;
+    if (!/^(?:mazaa|mythri)-game-[0-9a-f-]{36}\.zip$/i.test(name)) continue;
     const p = path.join(tmp, name);
     const st = await fs.promises.stat(p).catch(() => null);
     if (st && now - st.mtimeMs >= GRACE_MS) await remove(p, st.size);

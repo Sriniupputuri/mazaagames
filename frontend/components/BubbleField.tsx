@@ -4,7 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import Link from "next/link";
 import Image from "next/image";
 import { animate, useReducedMotion } from "motion/react";
-import { Game } from "@/types";
+import { Game } from "@mazaa/shared/types";
 import BubbleActions from "@/components/BubbleActions";
 import type { CategoryFilter } from "@/components/CategorySection";
 import type { ScreenRect } from "@/components/HomeAd";
