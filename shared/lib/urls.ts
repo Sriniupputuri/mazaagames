@@ -1,7 +1,7 @@
 // Where each Mazaa Games frontend lives. The three apps are separate sites, so links
 // from one to another must be absolute. Set these in each app's .env.local / build env.
 //   Player site:      NEXT_PUBLIC_SITE_URL       e.g. https://mazaagames.com
-//   Developer portal: NEXT_PUBLIC_DEVELOPER_URL  e.g. https://developers.mazaagames.com
+//   Developer portal: NEXT_PUBLIC_DEVELOPER_URL  e.g. https://developer.mazaagames.com
 //   Admin panel:      NEXT_PUBLIC_ADMIN_URL      e.g. https://admin.mazaagames.com
 // (Written out in full so Next.js can inline them at build time.)
 

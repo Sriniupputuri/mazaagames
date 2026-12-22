@@ -1,1 +1,8 @@
 @import "@mazaa/shared/styles/globals.css";
+
+/* Never scroll sideways: anything wider than the screen is cut off instead.
+   (clip, not hidden, so position: sticky keeps working.) */
+html,
+body {
+  overflow-x: clip;
+}

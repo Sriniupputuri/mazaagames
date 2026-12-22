@@ -9,12 +9,11 @@ const NO_LOGO_CARD_PAGES = ["/privacy", "/terms", "/about", "/blog", "/developer
 export default function GlobalLogoCard() {
   const pathname = usePathname();
 
-  // All-games page and game page handle the logo card themselves (phantom-measured)
+  // The game page handles the logo card themselves (phantom-measured)
   // Admin panel has its own chrome and shouldn't show the public site logo
   // Legal/about pages use an exit button instead
   if (
     pathname === "/" ||
-    pathname === "/games" ||
     pathname.startsWith("/games/") ||
     pathname.startsWith("/auth/") ||
     NO_LOGO_CARD_PAGES.includes(pathname)

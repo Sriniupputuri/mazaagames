@@ -99,8 +99,8 @@ export const counterHalo = (counterR: number) => Math.max(40, Math.round(counter
 
 /**
  * Lays the bubbles out and decides how tall the field must be: tall enough
- * that every game gets its own bubble, and at least minHeight. Leftover space
- * is filled with repeats until no hole is left that even the smallest bubble fits in.
+ * that every game gets its own bubble, and at least minHeight. Each game
+ * appears exactly once (no repeats to fill leftover space).
  */
 function layoutBubbles(
   games: Game[],
@@ -273,32 +273,6 @@ function layoutBubbles(
         else r *= 0.82;
       }
     }
-  }
-
-  // 2. Fill the gaps with repeats, top to bottom. Each step finds the highest
-  //    hole that even the smallest bubble fits in, then puts the biggest
-  //    bubble (up to a random size) that fits right there. Everything above
-  //    that hole is already full, so the search never needs to look back up.
-  const fillMinR = Math.max(24, minR * 0.7);
-  let fromY = 0;
-  for (let i = 0; placed.length < 4000; i++) {
-    const hole = snugSpot(fillMinR, fromY);
-    if (!hole) break;
-    fromY = hole[1] - 0.5;
-
-    // A repeat is never bigger than its game's main bubble, so the biggest
-    // circles always belong to the most-played games.
-    const gi = i % n;
-    let r = Math.min(sizeFor(0.1 + rand() * 0.7), firstRadii[gi]);
-    let spot: [number, number] | null = null;
-    while (r > fillMinR) {
-      // A bigger bubble filling this hole sits at most (r - fillMinR) lower.
-      spot = snugSpotIn(r, fromY, hole[1] + 2 * (r - fillMinR));
-      if (spot) break;
-      r = Math.max(fillMinR, r * 0.85);
-    }
-    if (!spot) { r = fillMinR; spot = hole; }
-    add(ranked[gi], spot[0], spot[1], r);
   }
 
   return { bubbles: placed, height };
@@ -518,15 +492,24 @@ interface HoverState {
   game: Game;
   el: HTMLElement;
   rect: DOMRect;
+  /** Opened by a tap (touch / pen) rather than by the mouse hovering. */
+  touch?: boolean;
 }
 
 /**
- * Tracks the bubble under the mouse (mouse only: on touch a tap just opens the
- * game). Its screen position is re-read while scrolling so the card follows it.
+ * Tracks the bubble whose details card is open. With a mouse: the bubble under
+ * the pointer. With touch (no hover): the first tap on a bubble opens its card,
+ * a second tap on it (or a tap on the card) opens the game, and a tap anywhere
+ * else closes the card. Its screen position is re-read while scrolling so the
+ * card follows it.
  */
 function useBubbleHover() {
   const [hover, setHover] = useState<HoverState | null>(null);
   const leaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Read inside event handlers, so the memoised bubbles don't rebuild on every open/close.
+  const openEl = useRef<HTMLElement | null>(null);
+  const lastPointer = useRef<string>("mouse");
+  useEffect(() => { openEl.current = hover?.el ?? null; }, [hover?.el]);
 
   const enter = useCallback((game: Game, e: React.PointerEvent<HTMLElement>) => {
     if (e.pointerType !== "mouse") return;
@@ -534,6 +517,34 @@ function useBubbleHover() {
     const el = e.currentTarget;
     setHover({ game, el, rect: el.getBoundingClientRect() });
   }, []);
+
+  /** Remembers what kind of pointer pressed a bubble, for the click that follows. */
+  const down = useCallback((e: React.PointerEvent<HTMLElement>) => {
+    lastPointer.current = e.pointerType;
+  }, []);
+
+  /** Click on a bubble. A tap on a bubble whose card isn't open opens the card instead of the game. */
+  const tap = useCallback((game: Game, e: React.MouseEvent<HTMLElement>) => {
+    if (lastPointer.current === "mouse") return;
+    const el = e.currentTarget;
+    if (openEl.current === el) return; // second tap: follow the link
+    e.preventDefault();
+    if (leaveTimer.current) clearTimeout(leaveTimer.current);
+    setHover({ game, el, rect: el.getBoundingClientRect(), touch: true });
+  }, []);
+
+  // A tapped-open card closes on a tap anywhere except its card or its bubble.
+  const isTouch = !!hover?.touch;
+  useEffect(() => {
+    if (!isTouch) return;
+    const onDown = (e: PointerEvent) => {
+      const t = e.target as Node;
+      if (openEl.current?.contains(t) || (t as Element).closest?.(".bubble-details")) return;
+      setHover(null);
+    };
+    document.addEventListener("pointerdown", onDown);
+    return () => document.removeEventListener("pointerdown", onDown);
+  }, [isTouch]);
 
   // Small delay so gliding from one bubble to the next doesn't flash the blur off and on.
   const leave = useCallback(() => {
@@ -575,7 +586,7 @@ function useBubbleHover() {
 
   useEffect(() => () => { if (leaveTimer.current) clearTimeout(leaveTimer.current); }, []);
 
-  return { hover, enter, leave, keep };
+  return { hover, enter, leave, keep, down, tap };
 }
 
 const CARD_W = 300;
@@ -624,6 +635,7 @@ function TrailerVideo({ src }: { src: string }) {
 function BubbleDetails({
   game,
   rect,
+  touch,
   counterR,
   avoid,
   onEnter,
@@ -631,6 +643,8 @@ function BubbleDetails({
 }: {
   game: Game;
   rect: DOMRect;
+  /** Opened by a tap: placed above or below the bubble (phones have no room beside it). */
+  touch: boolean;
   /** Radius of the counter bubble at the bottom of the screen; the card never covers it. */
   counterR: number;
   /** A fixed box on screen (the ad) the card must not slide under. */
@@ -679,7 +693,23 @@ function BubbleDetails({
     const other = place(first === "right" ? "left" : "right");
     spot = !hitsAd(other) ? other : place(first, avoid!.y + avoid!.h + 12);
   }
-  const { side, left, top } = spot;
+  const { side } = spot;
+  let { left, top } = spot;
+  let width = CARD_W;
+
+  // Tapped open on a narrow screen (a phone): no room beside the bubble, so the
+  // card is centred across the screen, under the bubble if it fits there, else
+  // above it, else as low as it can go above the logo bubble.
+  if (touch && vw < 2 * CARD_W + 2 * CARD_GAP + 24) {
+    width = Math.min(CARD_W, vw - 24);
+    left = (vw - width) / 2;
+    const cy = vh + counterR * 0.15;
+    const cr = counterR + counterHalo(counterR) + 10;
+    const maxBottom = Math.min(vh - 12, cy - cr);
+    const below = rect.bottom + 10;
+    const above = rect.top - 10 - cardH;
+    top = below + cardH <= maxBottom ? below : above >= 12 ? above : Math.max(12, maxBottom - cardH);
+  }
 
   const rating = Math.max(0, Math.min(5, game.rating ?? 0));
   const description = game.description?.trim();
@@ -690,9 +720,9 @@ function BubbleDetails({
       key={game.slug}
       href={`/games/${game.slug}`}
       className={`bubble-details bubble-details-${side}`}
-      style={{ left, top, width: CARD_W, "--bridge": `${CARD_GAP + 4}px` } as React.CSSProperties}
+      style={{ left, top, width, "--bridge": `${CARD_GAP + 4}px` } as React.CSSProperties}
       onPointerEnter={onEnter}
-      onPointerLeave={onLeave}
+      onPointerLeave={(e) => { if (e.pointerType === "mouse") onLeave(); }}
     >
       <div className="relative aspect-video overflow-hidden rounded-t-2xl bg-slate-900">
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -735,7 +765,16 @@ function BubbleDetails({
 
         <div className="flex items-center justify-between pt-1 text-[12px] font-bold">
           <span className="text-slate-400 truncate">{game.publisher ? `by ${game.publisher}` : ""}</span>
-          <span className="text-blue-600 shrink-0">Click to play →</span>
+          {/* The whole card is the link to the game; this is its play button */}
+          <span
+            className="shrink-0 inline-flex items-center gap-1.5 pl-3 pr-4 py-1.5 rounded-full text-white text-[13px] font-extrabold transition-transform hover:scale-105"
+            style={{ background: "linear-gradient(135deg, #ff9800 0%, #ff2975 100%)", boxShadow: "0 4px 12px rgba(255,41,117,0.35)" }}
+          >
+            <svg viewBox="0 0 24 24" className="w-3.5 h-3.5" fill="currentColor" aria-hidden>
+              <path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l10.6-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14z" />
+            </svg>
+            Play
+          </span>
         </div>
       </div>
     </Link>
@@ -760,12 +799,25 @@ function usePopIn(
   nodes: React.RefObject<(HTMLElement | null)[]>,
   width: number,
   viewportH: number,
+  loading: boolean,
 ) {
   const reduce = useReducedMotion();
   const popped = useRef<Game[] | null>(null);
 
   useEffect(() => {
-    if (reduce || !bubbles.length || popped.current === games) return;
+    // Wait until the bubbles are actually on the page, or the pop-in would be
+    // "used up" with nothing to animate and they'd stay hidden.
+    if (reduce || loading || !bubbles.length || !nodes.current?.[0]) return;
+    // Same games, new layout (the window was resized, e.g. DevTools opened): the
+    // new bubble nodes start hidden, so show them straight away. Without this they
+    // stayed at scale 0 and the field looked empty.
+    if (popped.current === games) {
+      bubbles.forEach((_, i) => {
+        const pop = nodes.current?.[i]?.querySelector<HTMLElement>(".bubble-pop");
+        if (pop) { pop.style.opacity = "1"; pop.style.transform = "none"; }
+      });
+      return;
+    }
     popped.current = games;
     const cx = width / 2;
     const cy = viewportH; // the logo bubble sits on the bottom edge of the screen
@@ -780,7 +832,7 @@ function usePopIn(
         opacity: { duration: 0.5, delay },
       });
     });
-  }, [bubbles, games, nodes, width, viewportH, reduce]);
+  }, [bubbles, games, nodes, width, viewportH, reduce, loading]);
 
   return useMemo(() => {
     const layer = (el: HTMLElement) => el.querySelector<HTMLElement>(".bubble-pop");
@@ -809,14 +861,19 @@ export default function BubbleField({
   loading = false,
   onSearch,
   onGenre,
-  minScreens = 2,
+  minScreens = 1,
   keepClear,
 }: BubbleFieldProps) {
   const [ref, width] = useElementWidth<HTMLDivElement>();
   const viewportH = useViewportHeight();
 
   const minHeight = Math.max(360, viewportH * minScreens - 40);
+  // Until the field and screen are measured (server render, first paint), the
+  // counter is sized in CSS from the same formula, so it never starts at a
+  // guessed size and then jumps to the real one.
+  const ready = width > 0 && viewportH > 0;
   const counterR = Math.max(70, Math.min(width || 1280, viewportH || 860) * 0.17);
+  const counterVars = (ready ? { "--cr": `${counterR}px` } : {}) as React.CSSProperties;
 
   const { bubbles, height } = useMemo(() => {
     // The box at the top of the page, in field coordinates. The field sits in the
@@ -831,8 +888,8 @@ export default function BubbleField({
   const nodes = useRef<(HTMLElement | null)[]>([]);
   useScrollFloat(bubbles, nodes, width, height, ref, counterR, keepClear);
 
-  const { hover, enter, leave, keep } = useBubbleHover();
-  const pops = usePopIn(bubbles, games, nodes, width, viewportH);
+  const { hover, enter, leave, keep, down, tap } = useBubbleHover();
+  const pops = usePopIn(bubbles, games, nodes, width, viewportH, loading);
 
   // Bubbles are memoised so hovering (which re-renders the field) doesn't rebuild them all.
   const bubbleNodes = useMemo(
@@ -849,10 +906,15 @@ export default function BubbleField({
                 if (e.pointerType === "mouse") pops.wobble(e.currentTarget);
               }}
               onPointerLeave={(e) => {
-                leave();
+                // A finger "leaves" every time it lifts; only the mouse closes the card by leaving.
+                if (e.pointerType === "mouse") leave();
                 pops.release(e.currentTarget);
               }}
-              onPointerDown={(e) => pops.press(e.currentTarget)}
+              onPointerDown={(e) => {
+                down(e);
+                pops.press(e.currentTarget);
+              }}
+              onClick={(e) => tap(b.game, e)}
               onPointerUp={(e) => pops.release(e.currentTarget)}
               style={{
                 left: b.x - b.r,
@@ -892,7 +954,7 @@ export default function BubbleField({
               </span>
             </Link>
           )),
-    [bubbles, enter, leave, pops],
+    [bubbles, enter, leave, down, tap, pops],
   );
 
   return (
@@ -917,6 +979,7 @@ export default function BubbleField({
         <BubbleDetails
           game={hover.game}
           rect={hover.rect}
+          touch={!!hover.touch}
           counterR={counterR}
           avoid={keepClear?.(document.documentElement.clientWidth)}
           onEnter={keep}
@@ -924,25 +987,31 @@ export default function BubbleField({
         />
       )}
 
-      {/* Counter bubble — pinned to the bottom of the screen; bubbles float behind it */}
+      {/* Counter bubble — pinned to the bottom of the screen; bubbles float behind it.
+          --cr is its radius: measured in JS once known, else the CSS version of the
+          same formula (field width = screen minus the page padding: 12px, md+ 20px). */}
+      <div
+        className="[--pad:24px] md:[--pad:40px] [--cr:max(70px,calc(min(100vw_-_var(--pad),100dvh)*0.17))] [--halo:max(40px,calc(var(--cr)*0.42))]"
+        style={counterVars}
+      >
       <div
         className="bubble-counter-halo fixed left-1/2"
         aria-hidden
         style={{
-          width: (counterR + counterHalo(counterR)) * 2,
-          height: (counterR + counterHalo(counterR)) * 2,
-          bottom: -counterR * 1.15 - counterHalo(counterR),
+          width: "calc((var(--cr) + var(--halo)) * 2)",
+          height: "calc((var(--cr) + var(--halo)) * 2)",
+          bottom: "calc(var(--cr) * -1.15 - var(--halo))",
           transform: "translateX(-50%)",
         }}
       />
       <div
         className="bubble-counter fixed left-1/2 flex flex-col items-center"
         style={{
-          width: counterR * 2,
-          height: counterR * 2,
-          bottom: -counterR * 1.15,
+          width: "calc(var(--cr) * 2)",
+          height: "calc(var(--cr) * 2)",
+          bottom: "calc(var(--cr) * -1.15)",
           transform: "translateX(-50%)",
-          paddingTop: counterR * 0.08,
+          paddingTop: "calc(var(--cr) * 0.08)",
         }}
       >
         {/* Brand logo: this page has no logo card, so the big bubble carries the logo */}
@@ -959,13 +1028,16 @@ export default function BubbleField({
             height={800}
             unoptimized
             preload
-            style={{ width: Math.round(counterR * 0.68), height: "auto" }}
+            style={{ width: "calc(var(--cr) * 0.68)", height: "auto" }}
           />
         </Link>
       </div>
+      </div>
 
-      {/* Sign in / profile and search, beside the logo bubble */}
-      <BubbleActions counterR={counterR} halo={counterHalo(counterR)} fieldWidth={width} onSearch={onSearch} onGenre={onGenre} />
+      {/* Sign in / profile and search, beside the logo bubble (laid out in JS, so only once measured) */}
+      {ready && (
+        <BubbleActions counterR={counterR} halo={counterHalo(counterR)} fieldWidth={width} onSearch={onSearch} onGenre={onGenre} />
+      )}
     </>
   );
 }

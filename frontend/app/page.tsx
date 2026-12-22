@@ -31,7 +31,13 @@ export default function HomePage() {
   useEffect(() => {
     api
       .getGames()
-      .then(setGames)
+      .then((list) => {
+        setGames(list);
+        // Links like /?category=Racing&label=Racing%20Games (footer, game page) open on that genre
+        const params = new URLSearchParams(window.location.search);
+        const category = params.get("category");
+        if (category) setGenre({ filter: { type: "category", value: category }, label: params.get("label") || category });
+      })
       .catch(() => setGames([]))
       .finally(() => setLoading(false));
   }, []);

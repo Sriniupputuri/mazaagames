@@ -205,6 +205,25 @@ export default function GamePlayer({ game }: GamePlayerProps) {
     return () => { if (intervalRef.current) clearInterval(intervalRef.current); };
   }, [loaded, game.embedUrl, reloadKey]);
 
+  // Many games read their frame's size once while starting up. If the player box
+  // was still settling then (the page layout finishing, an ad column appearing),
+  // the game misses that change and stays small in the top-left corner. Once it
+  // has loaded, briefly make the frame 1px narrower and back: that fires a resize
+  // inside the game, so it fits itself to the real box. Done twice, for games that
+  // only start listening for resizes a little after their load event.
+  const [nudge, setNudge] = useState(false);
+  useEffect(() => {
+    if (!loaded || error || loadFailed) return;
+    let raf = 0;
+    const timers = [300, 1500].map((ms) =>
+      setTimeout(() => {
+        setNudge(true);
+        raf = requestAnimationFrame(() => { raf = requestAnimationFrame(() => setNudge(false)); });
+      }, ms),
+    );
+    return () => { timers.forEach(clearTimeout); cancelAnimationFrame(raf); setNudge(false); };
+  }, [loaded, error, loadFailed, reloadKey]);
+
   // Detect CSP frame-ancestors blocking
   useEffect(() => {
     const handler = (e: SecurityPolicyViolationEvent) => {
@@ -226,9 +245,14 @@ export default function GamePlayer({ game }: GamePlayerProps) {
   const aspectRatio = game.embedWidth && game.embedHeight
     ? `${game.embedWidth} / ${game.embedHeight}`
     : "16 / 9";
+  const ratio = game.embedWidth && game.embedHeight ? game.embedWidth / game.embedHeight : 16 / 9;
+  // Fit the game on screen at any size: as wide as the column, but never taller than
+  // the screen (minus the player's bars), so tall/portrait games don't run off the
+  // bottom; the space left at the sides shows the player's dark background.
+  const fitWidth = `min(100%, calc((100dvh - 8.5rem) * ${ratio.toFixed(4)}))`;
 
   return (
-    <div className="pt-2 pb-2 flex flex-col">
+    <div className="flex flex-col">
       {/* ── Connected block: top bar + iframe + info bar ─────────────── */}
       <div
         ref={containerRef}
@@ -249,7 +273,7 @@ export default function GamePlayer({ game }: GamePlayerProps) {
                 maxWidth: "none",
                 zIndex: 2147483647,
               }
-            : { borderRadius: 12, overflow: "hidden", maxWidth: 960, margin: "0 auto" }
+            : { borderRadius: 16, overflow: "hidden", border: "1px solid rgba(255,255,255,0.08)", background: "rgba(7,0,22,1)" }
         }
       >
 
@@ -285,7 +309,7 @@ export default function GamePlayer({ game }: GamePlayerProps) {
           style={
             fullscreen
               ? { background: "rgba(7,0,22,1)", flex: 1 }
-              : { background: "rgba(7,0,22,1)", aspectRatio }
+              : { background: "rgba(7,0,22,1)", aspectRatio, width: fitWidth, marginInline: "auto" }
           }
         >
           {/* Floating exit control — bars are hidden while in fullscreen */}
@@ -386,7 +410,7 @@ export default function GamePlayer({ game }: GamePlayerProps) {
               opacity: loaded && !error && !loadFailed ? 1 : 0,
               position: "absolute",
               inset: 0,
-              width: "100%",
+              width: nudge ? "calc(100% - 1px)" : "100%",
               height: "100%",
             }}
             sandbox="allow-scripts allow-same-origin allow-forms allow-pointer-lock allow-popups"

@@ -86,6 +86,19 @@ app.use(
 );
 app.use(express.json());
 
+// Development only: one line per API request (who asked, what, the answer, how long),
+// to spot pages that call the API too often. Never runs on the live server.
+if (process.env.NODE_ENV !== "production") {
+  app.use((req, res, next) => {
+    const start = Date.now();
+    res.on("finish", () => {
+      const from = (req.headers.origin ?? "-").replace(/^https?:\/\//, "");
+      console.log(`[req] ${new Date().toISOString().slice(11, 23)} ${from} ${req.method} ${req.originalUrl} ${res.statusCode} ${Date.now() - start}ms`);
+    });
+    next();
+  });
+}
+
 // Routes
 app.use("/api/auth",       authRoutes);
 app.use("/api/games",      gameRoutes);

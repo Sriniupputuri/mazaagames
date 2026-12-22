@@ -19,7 +19,7 @@ The website is split into three separate Next.js apps, each deployed on its own 
 | Folder | App | Dev URL | Live URL (planned) |
 |---|---|---|---|
 | `frontend/` | Player site: home, games, profile, info pages | http://localhost:3000 | mazaagames.com |
-| `developer/` | Developer portal: My Games, game overview, upload/test/submit, sign-in | http://localhost:3001 | developers.mazaagames.com |
+| `developer/` | Developer portal: My Games, game overview, upload/test/submit, sign-in | http://localhost:3001 | developer.mazaagames.com |
 | `admin/` | Admin panel: dashboard, submissions, games, issues, categories, users | http://localhost:3002 | admin.mazaagames.com |
 | `shared/` | `@mazaa/shared`: API client (`lib/api.ts`), types, `AuthContext`, sign-in card and buttons, dev UI + QA tool, backgrounds, global stylesheet (`styles/globals.css`), cross-app URLs (`lib/urls.ts`) | — | — |
 | `backend/` | Express API (its own npm project, not in the workspace) | http://localhost:5000 | api.mazaagames.com |

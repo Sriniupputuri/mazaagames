@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 
 interface FooterCategory {
   label: string;
@@ -62,10 +63,18 @@ export default function Footer({ onCategorySelect }: Props) {
           {/* Brand + socials */}
           <div className="flex flex-col gap-4">
             <div>
-              <div className="flex items-center gap-2 mb-1">
-                <span className="text-2xl">🎮</span>
-                <span className="gradient-text font-extrabold text-xl tracking-tight">Mazaa Games</span>
-              </div>
+              {/* Full-name brand logo (animated GIF, 2.6 MB): lazy, so it only loads once the footer is scrolled to */}
+              <Link href="/" aria-label="Mazaa Games home" className="inline-block mb-1">
+                <Image
+                  src="/brand/mazaa-games-full-logo.gif"
+                  alt="Mazaa Games"
+                  width={1500}
+                  height={500}
+                  unoptimized
+                  loading="lazy"
+                  className="w-[180px] h-auto"
+                />
+              </Link>
               <p className="text-white/50 text-sm font-semibold mt-2">
                 Play the world&apos;s best free games
               </p>

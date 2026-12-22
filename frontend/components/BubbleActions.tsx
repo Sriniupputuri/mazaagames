@@ -123,7 +123,7 @@ const isPanel = (k: string): k is keyof typeof PANELS => k in PANELS;
 
 /** The dial's icons, clockwise from the top; the first few face up at the start. */
 const SLOTS: Slot[] = [
-  { key: "home", label: "All games", Icon: HomeIcon, href: "/games" },
+  { key: "home", label: "All games", Icon: HomeIcon, href: "/" },
   { key: "search", label: "Search", Icon: SearchIcon },
   { key: "genres", label: "Genres", Icon: GenresIcon },
   { key: "contact", label: "Contact", Icon: MailIcon },

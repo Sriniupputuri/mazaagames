@@ -159,8 +159,17 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
 
 export function Spinner() {
   return (
-    <div className="flex justify-center py-16">
-      <div className="w-10 h-10 rounded-full border-4 animate-spin" style={{ borderColor: "var(--p-subtle-2)", borderTopColor: "#ff9800" }} />
+    // The animated full-name logo as the loading indicator (public/brand in each app)
+    <div className="flex justify-center py-16" role="status" aria-label="Loading">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/brand/mazaa-games-full-logo.gif"
+        alt=""
+        width={1500}
+        height={500}
+        fetchPriority="high"
+        className="w-56 sm:w-64 h-auto select-none pointer-events-none"
+      />
     </div>
   );
 }
