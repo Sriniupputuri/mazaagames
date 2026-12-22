@@ -7,7 +7,7 @@ CONTENTS
   1. Before you start (accounts, tools, domains)
   2. FIRST-TIME SETUP - Backend API on EC2
   3. FIRST-TIME SETUP - Player site, Developer portal, Admin panel on Amplify
-  4. FIRST-TIME SETUP - DNS (Route 53) and HTTPS
+  4. FIRST-TIME SETUP - DNS (Cloudflare) and HTTPS
   5. EVERY-TIME DEPLOY (updating after code changes)   <-- use this daily
   6. Changing environment variables
   7. Checking that everything works
@@ -42,7 +42,8 @@ CONTENTS
   - Backend API          -> AWS EC2 (Ubuntu) + PM2 + Nginx
   - The 3 Next.js apps   -> AWS Amplify Hosting (3 separate Amplify apps,
                             all from the same GitHub repo)
-  - Domains              -> Route 53
+  - Storage (files)      -> Cloudflare R2 (already set up)
+  - Domains / DNS        -> Cloudflare (needed for the R2 custom domains)
 
   NOTE: Check that Amplify supports Next.js 16 (this project uses 16.2.9).
   If it does not yet, use section 10 (everything on one EC2 server) instead.
@@ -56,7 +57,9 @@ CONTENTS
   [ ] An AWS account (with billing set up)
   [ ] The code pushed to a GitHub repo (Amplify and EC2 pull from it)
   [ ] A MongoDB Atlas cluster and its connection string (MONGODB_URI)
-  [ ] The domain mazaagames.com (bought in Route 53, or moved to Route 53)
+  [ ] The domain mazaagames.com, with its DNS on Cloudflare (it must be,
+      because cdn. and games.mazaagames.com are R2 custom domains)
+  [ ] Your Cloudflare R2 keys (they're in your local backend/.env)
   [ ] Google / Facebook / Discord login app IDs (the NEXT_PUBLIC_* values)
   [ ] Optional: AdSense publisher ID and slot IDs
 
@@ -73,10 +76,20 @@ CONTENTS
 2. FIRST-TIME SETUP - BACKEND API ON EC2
 ------------------------------------------------------------------------------
 
-  Why EC2 and not Lambda/App Runner: with STORAGE_DRIVER=local the uploaded
-  games, images and videos are saved in backend/uploads/, and the server runs a
-  daily cleanup job. That needs a real disk that stays, and a process that
-  keeps running. EC2 gives you both.
+  Storage: games, images and videos are stored in CLOUDFLARE R2
+  (STORAGE_DRIVER=r2), not on AWS. Players load them straight from
+  cdn.mazaagames.com and games.mazaagames.com. The AWS server only runs the API.
+
+  Why EC2 and not Lambda:
+  - Uploads still pass THROUGH the API before they go to R2. A game ZIP can be
+    300 MB. The server saves it to a temp file, unzips it, checks it and then
+    sends it to R2. Lambda accepts only ~6 MB per request, so game uploads
+    would fail.
+  - The daily upload-cleanup job runs inside the app (a timer). It needs a
+    process that keeps running, and Lambda only runs while a request is open.
+  EC2 handles both and is the simplest choice. Elastic Beanstalk, ECS
+  Fargate and App Runner (a long-running container) would also work, but
+  check their request size and time limits for 300 MB uploads first.
 
   2.1  Launch the server
        AWS Console -> EC2 -> Launch instance
@@ -88,7 +101,8 @@ CONTENTS
            SSH   port 22   from "My IP" only
            HTTP  port 80   from anywhere
            HTTPS port 443  from anywhere
-       - Storage: 30 GB or more (uploads are stored here; games can be 300 MB)
+       - Storage: 20-30 GB (files live in R2; the disk only needs room for
+         temp copies of uploads while they're processed)
        Launch it.
 
   2.2  Give it a fixed IP
@@ -124,8 +138,15 @@ CONTENTS
            DEVELOPER_URL=https://developers.mazaagames.com
            ADMIN_URL=https://admin.mazaagames.com
            CORS_ORIGINS=
-           STORAGE_DRIVER=local          (or r2 - see 2.11)
-           UPLOAD_CLEANUP=dry            (change to "on" once you trust it)
+           # Cloudflare R2 storage - copy these from your local backend/.env
+           STORAGE_DRIVER=r2
+           R2_ACCOUNT_ID=<from Cloudflare>
+           R2_ACCESS_KEY_ID=<from Cloudflare>
+           R2_SECRET_ACCESS_KEY=<from Cloudflare>
+           R2_BUCKET=mazaagames
+           MEDIA_PUBLIC_URL=https://cdn.mazaagames.com
+           GAMES_PUBLIC_URL=https://games.mazaagames.com
+           UPLOAD_CLEANUP=on
        Save: Ctrl+O, Enter, Ctrl+X.
        To make a random secret:  openssl rand -hex 64
 
@@ -184,23 +205,18 @@ CONTENTS
            sudo certbot --nginx -d api.mazaagames.com
        Certbot renews the certificate by itself.
 
-  2.11 Optional: store uploads in S3 instead of on the server disk
-       The code accepts any S3-compatible storage. In backend/.env:
-           STORAGE_DRIVER=r2
-           R2_ENDPOINT=https://s3.<region>.amazonaws.com
-           R2_ACCESS_KEY_ID=<IAM user access key>
-           R2_SECRET_ACCESS_KEY=<IAM user secret>
-           R2_BUCKET=<bucket name>
-           MEDIA_PUBLIC_URL=https://cdn.mazaagames.com
-           GAMES_PUBLIC_URL=https://games.mazaagames.com
-       (Put CloudFront in front of the bucket for the two public URLs.)
-       Test with:  npm run check-r2
-       Move old local files with:  npm run migrate-to-r2
-       See PROJECT_GUIDE.md for details on storage.
+  2.11 Check the server can reach Cloudflare R2
+           cd ~/mazaa-games/backend && npm run check-r2
+       It should connect and list the bucket. If it fails, check the R2_*
+       values in .env.
+       Nothing to change in Cloudflare: cdn.mazaagames.com and
+       games.mazaagames.com stay on Cloudflare (DNS records for those two are
+       managed there). See PROJECT_GUIDE.md for storage details.
 
   2.12 Backups
-       EC2 -> Elastic Block Store -> Lifecycle Manager: daily snapshot of the
-       server disk (this protects backend/uploads/). Atlas backs up the DB.
+       Uploaded files are in R2 and the database is in MongoDB Atlas (Atlas
+       backs it up), so the server holds no data you can't rebuild from Git.
+       Just keep a safe copy of backend/.env (it is not in Git).
 
 
 ------------------------------------------------------------------------------
@@ -273,12 +289,15 @@ CONTENTS
        you a test URL like https://master.xxxxxx.amplifyapp.com. Open it.
 
   3.6  Custom domain: App -> Hosting -> Custom domains -> Add domain ->
-       pick mazaagames.com (from Route 53) and set:
+       type mazaagames.com (it is NOT in Route 53, so choose the manual /
+       third-party DNS option) and set:
            App 1: root (mazaagames.com) and www
            App 2: subdomain "developers"
            App 3: subdomain "admin"
-       If the domain is in Route 53, Amplify adds the DNS records and the
-       HTTPS certificate for you. It can take up to 30 minutes.
+       Amplify then shows DNS records to add (a CNAME to verify the
+       certificate and a CNAME/target for each subdomain). Add them in
+       CLOUDFLARE (section 4). Amplify creates the HTTPS certificate itself
+       once it sees the records. It can take up to 30 minutes.
 
   3.7  Login providers: add the new domains to the allowed origins and
        redirect URLs in the Google Cloud console, Facebook developer app and
@@ -286,20 +305,30 @@ CONTENTS
 
 
 ------------------------------------------------------------------------------
-4. FIRST-TIME SETUP - DNS (ROUTE 53) AND HTTPS
+4. FIRST-TIME SETUP - DNS (CLOUDFLARE) AND HTTPS
 ------------------------------------------------------------------------------
 
-  Route 53 -> Hosted zones -> mazaagames.com:
+  Cloudflare dashboard -> mazaagames.com -> DNS -> Records:
 
-  Record                         Type   Points to                    Added by
-  -----------------------------  -----  ---------------------------  ---------
-  mazaagames.com, www            -      Amplify app 1                Amplify
-  developers.mazaagames.com      -      Amplify app 2                Amplify
-  admin.mazaagames.com           -      Amplify app 3                Amplify
-  api.mazaagames.com             A      <EC2 ELASTIC_IP>             YOU
+  Name          Type    Value                              Proxy status
+  ------------  ------  ---------------------------------  ----------------
+  (cert check)  CNAME   the _xxxx record Amplify shows     DNS only (grey)
+  @  (root)     CNAME   target Amplify shows for app 1     DNS only (grey)
+  www           CNAME   target Amplify shows for app 1     DNS only (grey)
+  developers    CNAME   target Amplify shows for app 2     DNS only (grey)
+  admin         CNAME   target Amplify shows for app 3     DNS only (grey)
+  api           A       <EC2 ELASTIC_IP>                   DNS only (grey)
+  cdn, games    -       R2 custom domains                  LEAVE AS THEY ARE
 
-  Create the "api" A record yourself, wait a few minutes, then run certbot
-  (step 2.10).
+  Why "DNS only" (grey cloud, not orange):
+  - Amplify records: Amplify must see its own servers to issue the HTTPS
+    certificate. Orange (proxied) records often break that.
+  - api record: the Cloudflare proxy on the free plan refuses uploads
+    bigger than 100 MB. Game ZIPs can be 300 MB, so they would fail with
+    "413". With grey cloud, uploads go straight to EC2.
+  (Cloudflare lets you use a CNAME on the root "@"; it flattens it for you.)
+
+  Add the "api" record, wait a few minutes, then run certbot (step 2.10).
   Test:  nslookup api.mazaagames.com     (should show the Elastic IP)
 
 
@@ -425,15 +454,23 @@ CONTENTS
            MONGODB_URI, or the server IP isn't allowed in Atlas.
 
   Problem: "413 Request Entity Too Large" when uploading a game
-  Fix:     client_max_body_size in the Nginx config (step 2.9), then
-           sudo nginx -t && sudo systemctl reload nginx
+  Fix:     1) the "api" record in Cloudflare must be DNS only (grey cloud);
+              the orange proxy blocks uploads over 100 MB.
+           2) client_max_body_size in the Nginx config (step 2.9), then
+              sudo nginx -t && sudo systemctl reload nginx
 
   Problem: Social login fails only on the live site
   Fix:     add the live domain to Google / Facebook / Discord app settings.
 
+  Problem: Uploads fail, or images / games don't show on the live site
+  Fix:     npm run check-r2 on the server. Check the R2_* keys and
+           MEDIA_PUBLIC_URL / GAMES_PUBLIC_URL in backend/.env, then
+           pm2 restart mazaa-api --update-env
+
   Problem: Server disk full
-  Fix:     df -h; set UPLOAD_CLEANUP=on, run "npm run cleanup-uploads",
-           increase the EBS volume, or move uploads to S3 (step 2.11).
+  Fix:     df -h. Files live in R2, so this is usually old temp files or
+           logs: pm2 flush (clears logs), sudo rm -f /tmp/mazaa-game-*.zip,
+           or increase the EBS volume.
 
 
 ------------------------------------------------------------------------------
@@ -466,7 +503,8 @@ CONTENTS
        (client_max_body_size can be 10M for these three.)
        Then:  sudo nginx -t && sudo systemctl reload nginx
 
-  10.5 DNS: A records for @, www, developers, admin and api -> the Elastic IP.
+  10.5 DNS in Cloudflare: A records for @, www, developers, admin and api
+       -> the Elastic IP, all "DNS only" (grey cloud). Leave cdn and games as they are.
        HTTPS for all of them at once:
            sudo certbot --nginx -d mazaagames.com -d www.mazaagames.com \
              -d developers.mazaagames.com -d admin.mazaagames.com -d api.mazaagames.com
