@@ -1,184 +1,331 @@
 ==============================================================================
   MAZAA GAMES - HOW TO DEPLOY ON AWS (each app separately)
+  Every command is explained: WHAT it does, WHY we use it, WHEN to use it.
 ==============================================================================
 
 CONTENTS
-  0. What gets deployed (the 4 apps)
-  1. Before you start (accounts, tools, domains)
-  2. FIRST-TIME SETUP - Backend API on EC2
-  3. FIRST-TIME SETUP - Player site, Developer portal, Admin panel on Amplify
-  4. FIRST-TIME SETUP - DNS (Cloudflare) and HTTPS
-  5. EVERY-TIME DEPLOY (updating after code changes)   <-- use this daily
-  6. Changing environment variables
-  7. Checking that everything works
-  8. Rollback (undo a bad deploy)
-  9. Troubleshooting
- 10. ALTERNATIVE: all 4 apps on ONE EC2 server (cheaper)
- 11. Quick command cheat-sheet
+  0.  The big picture (what runs where, and why)
+  1.  Words you will see (glossary)
+  2.  Before you start
+  3.  BACKEND API ON EC2 - first-time setup            (DONE on 22-12-2026)
+  4.  DNS IN CLOUDFLARE + HTTPS                         (api part DONE)
+  5.  THE 3 SITES ON AMPLIFY - first-time setup        (TO DO)
+  6.  EVERY-TIME DEPLOY (after you change code)        <-- the daily routine
+  7.  Changing environment variables
+  8.  Checking that everything works
+  9.  Rollback (undo a bad deploy)
+  10. PROBLEMS WE ACTUALLY HIT, AND HOW WE FIXED THEM
+  11. Other problems and fixes
+  12. Command dictionary (every command, explained)
+  13. ALTERNATIVE: all 4 apps on ONE EC2 server
+  14. Quick cheat-sheet
+
+  How to read the commands in this file:
+  - Lines inside a box like "$ command" are typed in a terminal. Do NOT type
+    the "$". Anything after "#" is a note for you, not part of the command.
+  - Run ONE command at a time and wait for it to finish before the next.
+    (Long lines can break when pasted - see problem 10.6.)
 
 
-------------------------------------------------------------------------------
-0. WHAT GETS DEPLOYED
-------------------------------------------------------------------------------
+==============================================================================
+0. THE BIG PICTURE
+==============================================================================
 
-  App               Folder        Type                  Port (local)  Domain
-  ----------------  ------------  --------------------  ------------  ----------------------------
-  Player site       frontend/     Next.js 16            3000          mazaagames.com
-  Developer portal  developer/    Next.js 16            3001          developers.mazaagames.com
-  Admin panel       admin/        Next.js 16            3002          admin.mazaagames.com
-  Backend API       backend/      Express + MongoDB     5000          api.mazaagames.com
+  Part              Folder       Runs on                     Address
+  ----------------  -----------  --------------------------  ---------------------------------
+  Backend API       backend/     AWS EC2 server              https://api.mazaagames.com
+  Player site       frontend/    AWS Amplify (app 1)         https://mazaagames.com
+  Developer portal  developer/   AWS Amplify (app 2)         https://developers.mazaagames.com
+  Admin panel       admin/       AWS Amplify (app 3)         https://admin.mazaagames.com
+  Database          -            MongoDB Atlas (not AWS)     (inside MONGODB_URI)
+  Files (games,     -            Cloudflare R2 (not AWS)     https://cdn.mazaagames.com
+  images, videos)                                            https://games.mazaagames.com
+  DNS (domain)      -            Cloudflare                  mazaagames.com
 
-  IMPORTANT
-  - frontend, developer and admin all use the shared code in shared/
-    (package "@mazaa/shared", linked by npm workspaces in the ROOT package.json).
-    So you can NEVER upload only one folder. Every build must start from the
-    whole repo and run "npm ci" in the ROOT folder first.
-  - backend/ is its own npm project (it is NOT in the workspaces). Run its
-    npm commands inside backend/.
-  - The database is MongoDB Atlas (not on AWS), so there is nothing to deploy
-    for it. You only allow the server's IP in Atlas.
+  How a visit works:
+    Player opens mazaagames.com          -> Amplify sends the web page
+    The page asks api.mazaagames.com     -> EC2 -> Nginx -> Node API (port 5000)
+    The API reads/writes data            -> MongoDB Atlas
+    The page shows a game / image        -> loaded straight from Cloudflare R2
 
-  Recommended setup (this guide):
-  - Backend API          -> AWS EC2 (Ubuntu) + PM2 + Nginx
-  - The 3 Next.js apps   -> AWS Amplify Hosting (3 separate Amplify apps,
-                            all from the same GitHub repo)
-  - Storage (files)      -> Cloudflare R2 (already set up)
-  - Domains / DNS        -> Cloudflare (needed for the R2 custom domains)
+  GitHub repo: https://github.com/Sriniupputuri/mazaagames  (branch: master)
+  EC2 server:  instance "mazaa-games" (i-0a8b54bd2d9fd9572)
+               Elastic IP 56.228.100.140, user "ubuntu"
+               code folder on the server: ~/mazaagames
 
-  NOTE: Check that Amplify supports Next.js 16 (this project uses 16.2.9).
-  If it does not yet, use section 10 (everything on one EC2 server) instead.
+  WHY ONE REPO FOR EVERYTHING
+    frontend, developer and admin all import shared code from shared/
+    (the "@mazaa/shared" package, linked by npm workspaces in the ROOT
+    package.json). If you uploaded only one folder, shared/ would be missing
+    and the build would fail. So every deploy takes the WHOLE repo and builds
+    one part of it. backend/ is its own separate npm project.
 
+  WHY EC2 FOR THE API (and not AWS Lambda)
+    - Game uploads pass THROUGH the API on their way to R2. A game ZIP can be
+      300 MB: the API saves it to a temp file, unzips it, checks it and sends
+      it to R2. Lambda accepts only about 6 MB per request - uploads would fail.
+    - The API runs a daily cleanup job on a timer inside the app. That needs a
+      program that is always running. Lambda only runs during a request.
+    - EC2 is a normal Linux computer that stays on - it handles both.
 
-------------------------------------------------------------------------------
-1. BEFORE YOU START
-------------------------------------------------------------------------------
+  WHY AMPLIFY FOR THE 3 SITES
+    Amplify builds Next.js sites straight from GitHub, hosts them, adds HTTPS
+    and redeploys automatically on every "git push". No server to look after.
+    (If Amplify doesn't support Next.js 16 yet, use section 13 instead.)
 
-  You need:
-  [ ] An AWS account (with billing set up)
-  [ ] The code pushed to a GitHub repo (Amplify and EC2 pull from it)
-  [ ] A MongoDB Atlas cluster and its connection string (MONGODB_URI)
-  [ ] The domain mazaagames.com, with its DNS on Cloudflare (it must be,
-      because cdn. and games.mazaagames.com are R2 custom domains)
-  [ ] Your Cloudflare R2 keys (they're in your local backend/.env)
-  [ ] Google / Facebook / Discord login app IDs (the NEXT_PUBLIC_* values)
-  [ ] Optional: AdSense publisher ID and slot IDs
-
-  Push your latest code first (on your PC):
-      git add .
-      git commit -m "your message"
-      git push origin master
-
-  Choose the AWS region once and use it everywhere
-  (for India, ap-south-1 Mumbai is a good choice).
+  WHY DNS IS IN CLOUDFLARE (not Route 53)
+    cdn.mazaagames.com and games.mazaagames.com are R2 "custom domains".
+    Cloudflare only allows that when Cloudflare runs the domain's DNS. So all
+    DNS records (api, www, developers, admin...) are added in Cloudflare.
 
 
-------------------------------------------------------------------------------
-2. FIRST-TIME SETUP - BACKEND API ON EC2
-------------------------------------------------------------------------------
+==============================================================================
+1. WORDS YOU WILL SEE
+==============================================================================
 
-  Storage: games, images and videos are stored in CLOUDFLARE R2
-  (STORAGE_DRIVER=r2), not on AWS. Players load them straight from
-  cdn.mazaagames.com and games.mazaagames.com. The AWS server only runs the API.
+  EC2 instance     A virtual computer you rent from AWS. Ours runs Ubuntu Linux.
+  Elastic IP       A FIXED public IP address. Without it, the server gets a
+                   new IP every time it is stopped and started.
+  Security group   AWS's firewall for the instance: which ports are open to
+                   whom (22 = SSH, 80 = HTTP, 443 = HTTPS).
+  SSH              A secure way to log in to the server's terminal from your PC.
+  .pem key         The private key file that proves it's you when you SSH in.
+  EC2 Instance     Logging in to the server terminal from the AWS website
+  Connect          (no .pem needed). Handy when SSH from your PC is blocked.
+  Node.js          The program that runs our JavaScript/TypeScript backend.
+  npm              Node's package manager: installs libraries, runs scripts.
+  PM2              Keeps the API running in the background, restarts it if it
+                   crashes, and starts it again after a server reboot.
+  Nginx            A web server that sits in front of the API. It receives
+                   traffic on ports 80/443 and passes it to the API on 5000.
+                   (Called a "reverse proxy".)
+  Certbot /        Free HTTPS certificates. Certbot gets one from Let's
+  Let's Encrypt    Encrypt, installs it in Nginx and renews it automatically.
+  DNS record       Tells the internet which IP/server a name points to.
+  A record         DNS record: name -> IP address (api -> 56.228.100.140).
+  CNAME record     DNS record: name -> another name (used by Amplify).
+  Grey / orange    In Cloudflare: grey = "DNS only" (visitors go straight to
+  cloud            our server). Orange = "Proxied" (traffic goes through
+                   Cloudflare first). We use GREY for api and the Amplify sites.
+  CORS             A browser rule: a web page may only call an API that says
+                   "I allow your site". Our API allows only our 3 domains.
+  .env file        A text file with secrets and settings (DB password, keys).
+                   NEVER put it in Git.
+  NEXT_PUBLIC_*    Settings for the sites. They are baked into the site when
+                   it is BUILT, so changing one needs a rebuild.
+  localhost        "This same computer". localhost on your PC is your PC;
+                   localhost on the server is the server.
 
-  Why EC2 and not Lambda:
-  - Uploads still pass THROUGH the API before they go to R2. A game ZIP can be
-    300 MB. The server saves it to a temp file, unzips it, checks it and then
-    sends it to R2. Lambda accepts only ~6 MB per request, so game uploads
-    would fail.
-  - The daily upload-cleanup job runs inside the app (a timer). It needs a
-    process that keeps running, and Lambda only runs while a request is open.
-  EC2 handles both and is the simplest choice. Elastic Beanstalk, ECS
-  Fargate and App Runner (a long-running container) would also work, but
-  check their request size and time limits for 300 MB uploads first.
 
-  2.1  Launch the server
-       AWS Console -> EC2 -> Launch instance
-       - Name: mazaa-api
-       - OS image: Ubuntu Server 24.04 LTS
-       - Type: t3.small (t3.micro works for testing)
-       - Key pair: create one, download the .pem file, keep it safe
-       - Network / Security group: allow
-           SSH   port 22   from "My IP" only
-           HTTP  port 80   from anywhere
-           HTTPS port 443  from anywhere
-       - Storage: 20-30 GB (files live in R2; the disk only needs room for
-         temp copies of uploads while they're processed)
-       Launch it.
+==============================================================================
+2. BEFORE YOU START
+==============================================================================
 
-  2.2  Give it a fixed IP
-       EC2 -> Elastic IPs -> Allocate -> Associate with mazaa-api.
-       Write the IP down. (Without this the IP changes on every restart.)
+  [ ] AWS account with billing set up
+  [ ] Code pushed to GitHub (Amplify and the server pull from it)
+  [ ] MongoDB Atlas cluster + its connection string (MONGODB_URI)
+  [ ] mazaagames.com with DNS on Cloudflare
+  [ ] Cloudflare R2 keys (they are in your local backend/.env)
+  [ ] Google / Facebook / Discord login IDs (the NEXT_PUBLIC_* values)
 
-  2.3  Connect to the server (from PowerShell on your PC)
-           ssh -i "C:\path\to\your-key.pem" ubuntu@<ELASTIC_IP>
+  Push your latest code first (PowerShell, in D:\vagstech\mazaa-games):
 
-  2.4  Install Node.js 22, Git, Nginx, PM2
-           sudo apt update && sudo apt upgrade -y
-           curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
-           sudo apt install -y nodejs git nginx
-           sudo npm install -g pm2
-           node -v      (should show v22.x)
+    $ git add .
+        WHAT: marks all changed files to be saved in the next commit.
+    $ git commit -m "what you changed"
+        WHAT: saves a snapshot of those files with a message.
+    $ git push origin master
+        WHAT: uploads your commits to GitHub's "master" branch.
+        WHY:  the server and Amplify only see what is on GitHub.
+        NOTE: once Amplify is connected, a push to master puts the 3 sites
+              LIVE. To test first, work on another branch (e.g. "dev").
 
-  2.5  Get the code
-           cd ~
-           git clone https://github.com/<your-user>/<your-repo>.git mazaa-games
-           cd ~/mazaa-games/backend
-       (For a private repo, use a GitHub personal access token or a deploy key.)
 
-  2.6  Create the backend .env file
-           cp .env.example .env
-           nano .env
-       Fill in (production values):
-           PORT=5000
-           NODE_ENV=production
-           MONGODB_URI=mongodb+srv://<user>:<password>@<cluster>.mongodb.net/
-           JWT_SECRET=<a long random string, at least 64 characters>
-           JWT_EXPIRES_IN=7d
-           FRONTEND_URL=https://mazaagames.com
-           DEVELOPER_URL=https://developers.mazaagames.com
-           ADMIN_URL=https://admin.mazaagames.com
-           CORS_ORIGINS=
-           # Cloudflare R2 storage - copy these from your local backend/.env
-           STORAGE_DRIVER=r2
-           R2_ACCOUNT_ID=<from Cloudflare>
-           R2_ACCESS_KEY_ID=<from Cloudflare>
-           R2_SECRET_ACCESS_KEY=<from Cloudflare>
-           R2_BUCKET=mazaagames
-           MEDIA_PUBLIC_URL=https://cdn.mazaagames.com
-           GAMES_PUBLIC_URL=https://games.mazaagames.com
-           UPLOAD_CLEANUP=on
-       Save: Ctrl+O, Enter, Ctrl+X.
-       To make a random secret:  openssl rand -hex 64
+==============================================================================
+3. BACKEND API ON EC2 - FIRST-TIME SETUP
+==============================================================================
 
-       If FRONTEND_URL / DEVELOPER_URL / ADMIN_URL are wrong, the browser will
-       block the sites from calling the API (CORS error).
+  3.1  Launch the server (AWS Console -> EC2 -> Launch instance)
+       - Name: mazaa-games
+       - Image: Ubuntu Server 24.04 LTS
+       - Type: t3.small (t3.micro is OK for testing)
+       - Key pair: create one, download the .pem (ours:
+         C:\Users\PC\Downloads\mazaa-games.pem). Keep it safe - AWS can't
+         give it to you again.
+       - Storage: 20-30 GB. Files live in R2; the disk only holds the code
+         and temporary copies of uploads while they are processed.
 
-  2.7  Allow the server in MongoDB Atlas
-       Atlas -> Network Access -> Add IP Address -> <ELASTIC_IP>
+  3.2  Open the right ports (Security group -> Edit inbound rules)
+         SSH    22   from My IP (or 0.0.0.0/0 during setup)  -> log in
+         HTTP   80   from 0.0.0.0/0 (anywhere)               -> web traffic
+         HTTPS  443  from 0.0.0.0/0 (anywhere)               -> secure traffic
+       WHY: the security group blocks everything not listed here. Port 5000
+       (the API itself) is NOT opened on purpose: only Nginx talks to it.
+       NOTE: Don't add a rule that already exists - AWS refuses to save
+       duplicates.
 
-  2.8  Build and start
-           cd ~/mazaa-games/backend
-           npm ci
-           npm run build
-           pm2 start dist/index.js --name mazaa-api
-           pm2 save
-           pm2 startup        (copy and run the "sudo ..." line it prints)
-       Check:  pm2 logs mazaa-api     (should say "API running on ...:5000")
-               curl http://localhost:5000
+  3.3  Give it a fixed IP (EC2 -> Elastic IPs -> Allocate -> Actions ->
+       Associate -> pick the instance -> Associate)
+       WHY: without it the public IP changes on every stop/start, which breaks
+       DNS, the Atlas allow-list and your SSH command. Ours: 56.228.100.140.
+       It's free while attached to a running instance.
 
-       First time only, if needed:
-           npm run create-admin     (creates the admin login)
-           npm run seed             (sample data - ONLY on an empty database)
+  3.4  Log in to the server
+       Option A - from PowerShell on your PC:
+         $ ssh -i "C:\Users\PC\Downloads\mazaa-games.pem" ubuntu@56.228.100.140
+           -i  = the KEY FILE (the .pem file itself, not the folder)
+           ubuntu = the default user on Ubuntu servers
+       If it says "UNPROTECTED PRIVATE KEY FILE", run once:
+         $ icacls "C:\Users\PC\Downloads\mazaa-games.pem" /inheritance:r /grant:r "$($env:USERNAME):(R)"
+           WHY: SSH refuses keys other users could read; this makes the file
+           readable only by you.
+       Option B - from the browser: EC2 -> instance -> Connect ->
+         EC2 Instance Connect -> Connect. No key needed.
 
-  2.9  Nginx (sends api.mazaagames.com to the app on port 5000)
-           sudo nano /etc/nginx/sites-available/mazaa-api
-       Paste:
+  3.5  Install Node.js 22, Git, Nginx and PM2 (one line at a time)
+
+    $ sudo apt update
+        WHAT: refreshes Ubuntu's list of available software.
+        WHY:  so the next commands install the newest versions.
+        "sudo" = run as administrator (needed to install software).
+    $ sudo apt upgrade -y
+        WHAT: installs updates for everything already on the server.
+        "-y" = answer "yes" to questions automatically.
+    $ curl -fsSL https://deb.nodesource.com/setup_22.x -o nodesource_setup.sh
+        WHAT: downloads NodeSource's setup script into a file.
+        WHY:  Ubuntu's own Node.js is old. NodeSource provides Node 22.
+              (Node 22 because the AWS SDK used for R2 needs Node >= 22
+              from January 2027.)
+    $ sudo bash nodesource_setup.sh
+        WHAT: runs that script: tells Ubuntu where to get Node 22 from.
+    $ sudo apt install -y nodejs git nginx
+        WHAT: installs Node.js 22 (with npm), Git and Nginx.
+    $ sudo npm install -g pm2
+        WHAT: installs PM2 for the whole server ("-g" = global).
+    $ node -v                       # should print v22.x
+    $ pm2 -v                        # should print a version number
+        WHY:  check everything installed before going on.
+    $ rm nodesource_setup.sh
+        WHAT: deletes the setup script; it's not needed any more.
+
+  3.6  Get the code
+
+    $ cd ~
+        WHAT: go to your home folder (/home/ubuntu). "~" means home.
+    $ git clone https://github.com/Sriniupputuri/mazaagames.git
+        WHAT: downloads the whole repo into a new folder ~/mazaagames.
+        Private repo? Git asks for a username and password: use your GitHub
+        username, and a Personal Access Token as the password (GitHub ->
+        Settings -> Developer settings -> Personal access tokens).
+    $ cd ~/mazaagames/backend
+        WHAT: go into the backend folder. All backend commands run here.
+
+  3.7  Create the backend .env (the server's secrets and settings)
+
+    $ nano .env
+        WHAT: opens (or creates) the file .env in the nano text editor.
+        Paste the contents of your LOCAL D:\vagstech\mazaa-games\backend\.env
+        (right-click -> Paste, or Ctrl+Shift+V), then CHANGE / ADD:
+
+          NODE_ENV=production
+          JWT_SECRET=<a NEW long random value - see below>
+          FRONTEND_URL=https://mazaagames.com
+          DEVELOPER_URL=https://developers.mazaagames.com
+          ADMIN_URL=https://admin.mazaagames.com
+
+        Keep MONGODB_URI, the Google/Facebook/Discord values, STORAGE_DRIVER=r2,
+        the R2_* keys, MEDIA_PUBLIC_URL and GAMES_PUBLIC_URL exactly as in
+        your local file.
+
+        WHY EACH CHANGE:
+          NODE_ENV=production  -> the app runs in live mode, not dev mode.
+          JWT_SECRET           -> signs login tokens. The local value is a
+                                  placeholder; anyone knowing it could fake a
+                                  login. A new secret logs everyone out once.
+          FRONTEND_URL etc.    -> the CORS allow-list. Without these 3 lines
+                                  the live sites can't call the API
+                                  (see problem 10.9).
+
+        Save in nano: Ctrl+O (write) -> Enter (confirm name) -> Ctrl+X (exit).
+
+    $ openssl rand -hex 64
+        WHAT: prints a random 128-character value. Use it as JWT_SECRET.
+        WHEN: first setup only. Changing it later logs out every user.
+
+    $ grep -nE "<|change_this" .env
+        WHAT: searches .env for leftover placeholders ("<cluster>",
+              "change_this...").
+        WHY:  if it prints anything, a placeholder is still there and the app
+              will fail (see problem 10.7). It should print NOTHING.
+
+    Never use "cp .env.example .env" on the server and forget to edit it -
+    the example only has fake values.
+
+  3.8  Allow the server in MongoDB Atlas
+       Atlas -> Network Access -> Add IP Address -> 56.228.100.140
+       WHY: Atlas blocks every IP not on its list. If the server isn't
+       allowed, the API can't reach the database and keeps crashing.
+
+  3.9  Install, build and test
+
+    $ npm ci
+        WHAT: installs the backend's libraries into node_modules/.
+        WHY "ci" and not "install": it installs the EXACT versions in
+              package-lock.json and starts from a clean folder, so the server
+              gets the same versions you tested on your PC.
+    $ npm run build
+        WHAT: compiles the TypeScript in src/ into JavaScript in dist/.
+        WHY:  Node runs dist/index.js, not the .ts files.
+        OK result: it ends with "> tsc" and no red errors.
+    $ npm run check-r2
+        WHAT: connects to Cloudflare R2 with the keys in .env.
+        WHY:  proves uploads will work before going live.
+
+  3.10 Start the API with PM2
+
+    $ pm2 start dist/index.js --name mazaa-api
+        WHAT: starts the API in the background and watches it.
+        "--name mazaa-api" = a label. Every later pm2 command uses it
+        (pm2 restart mazaa-api, pm2 logs mazaa-api...). Without it the name
+        would be "index".
+    $ pm2 save
+        WHAT: remembers the list of running apps.
+        WHY:  so PM2 knows what to start after a reboot.
+    $ pm2 startup
+        WHAT: prints ONE command starting with "sudo env PATH=...".
+              COPY that printed line and RUN it.
+        WHY:  it makes PM2 start automatically when the server boots. A big
+              PM2 logo appears the first time - that's normal.
+    $ pm2 status
+        WHAT: table of apps. Check:
+          status = online
+          the "↺" column (restart count) does NOT keep growing. If it grows
+          every few seconds, the app is crashing -> read the logs.
+    $ pm2 logs mazaa-api --lines 20 --nostream
+        WHAT: shows the last 20 log lines and stops ("--nostream" = don't
+              keep following; without it press Ctrl+C to exit).
+        GOOD output:
+          Storage: R2 bucket "mazaagames", media https://cdn.mazaagames.com ...
+          MongoDB connected
+          API running on http://localhost:5000
+        The "error.log" part should be empty.
+
+    $ curl -s http://localhost:5000/api/games | head -c 200
+        WHAT: asks the API for the games list FROM THE SERVER ITSELF and shows
+              the first 200 characters.
+        WHY:  proves the API works before Nginx and DNS are involved.
+              ("localhost" here = the server. Typing localhost:5000 in your
+              PC's browser will NOT work - see problem 10.10.)
+
+  3.11 Nginx: send web traffic to the API
+
+    $ sudo nano /etc/nginx/sites-available/mazaa-api
+        WHAT: creates Nginx's config file for our API. Paste:
 
            server {
                listen 80;
-               server_name api.mazaagames.com;
+               server_name api.mazaagames.com 56.228.100.140;
 
-               # Games can be up to 300 MB, videos up to 100 MB
                client_max_body_size 350M;
                proxy_read_timeout 300s;
                proxy_send_timeout 300s;
@@ -193,49 +340,113 @@ CONTENTS
                }
            }
 
-       Turn it on:
-           sudo ln -s /etc/nginx/sites-available/mazaa-api /etc/nginx/sites-enabled/
-           sudo rm -f /etc/nginx/sites-enabled/default
-           sudo nginx -t
-           sudo systemctl reload nginx
+        WHAT EACH LINE MEANS:
+          listen 80                 -> accept normal web traffic.
+          server_name ...           -> answer for this domain (and the IP, so
+                                       you can test before DNS works).
+          client_max_body_size 350M -> allow uploads up to 350 MB. Nginx's
+                                       default is 1 MB; game ZIPs are up to
+                                       300 MB.
+          proxy_*_timeout 300s      -> give big uploads 5 minutes.
+          proxy_pass ...:5000       -> pass every request to our Node API.
+          proxy_set_header ...      -> tell the API the real domain, the
+                                       visitor's IP and http/https.
+        Save: Ctrl+O, Enter, Ctrl+X.
 
-  2.10 HTTPS - do this AFTER the DNS record for api.mazaagames.com points at
-       the Elastic IP (section 4):
-           sudo apt install -y certbot python3-certbot-nginx
-           sudo certbot --nginx -d api.mazaagames.com
-       Certbot renews the certificate by itself.
+    $ sudo ln -sf /etc/nginx/sites-available/mazaa-api /etc/nginx/sites-enabled/mazaa-api
+        WHAT: makes a link in "sites-enabled". Nginx only uses configs in
+              sites-enabled; sites-available is just storage.
+    $ sudo rm -f /etc/nginx/sites-enabled/default
+        WHAT: turns off Nginx's "Welcome to nginx!" page.
+        WHY:  otherwise requests to the IP show that page, not our API.
+    $ sudo nginx -t
+        WHAT: TESTS the config for mistakes without changing anything.
+        WHY:  a broken config would take the site down on reload.
+        GOOD: "syntax is ok" and "test is successful".
+    $ sudo systemctl reload nginx
+        WHAT: loads the new config with no downtime.
+        (reload = apply config gently; restart = full stop + start.)
+    $ ls /etc/nginx/sites-enabled/
+        WHAT: lists active configs. Should show only "mazaa-api".
 
-  2.11 Check the server can reach Cloudflare R2
-           cd ~/mazaa-games/backend && npm run check-r2
-       It should connect and list the bucket. If it fails, check the R2_*
-       values in .env.
-       Nothing to change in Cloudflare: cdn.mazaagames.com and
-       games.mazaagames.com stay on Cloudflare (DNS records for those two are
-       managed there). See PROJECT_GUIDE.md for storage details.
+    Test from your PC's browser: http://56.228.100.140/api/games
+    -> you should see JSON (the games list).
 
-  2.12 Backups
-       Uploaded files are in R2 and the database is in MongoDB Atlas (Atlas
-       backs it up), so the server holds no data you can't rebuild from Git.
-       Just keep a safe copy of backend/.env (it is not in Git).
+  3.12 DNS + HTTPS for the API -> see section 4.
+
+  3.13 Backups
+       Data is in MongoDB Atlas (it has backups) and files are in R2, so the
+       server holds nothing you can't rebuild from GitHub - EXCEPT the .env.
+       Keep a safe copy of the server's backend/.env somewhere private.
 
 
-------------------------------------------------------------------------------
-3. FIRST-TIME SETUP - THE 3 NEXT.JS APPS ON AMPLIFY
-------------------------------------------------------------------------------
+==============================================================================
+4. DNS IN CLOUDFLARE + HTTPS
+==============================================================================
 
-  Do these steps 3 times, once for each app:
-      App 1: appRoot = frontend    domain = mazaagames.com
+  4.1  Cloudflare -> mazaagames.com -> DNS -> Records -> Add record
+
+  Name          Type    Value                              Proxy status
+  ------------  ------  ---------------------------------  ----------------
+  api           A       56.228.100.140                     DNS only (GREY)   DONE
+  (cert check)  CNAME   the _xxxx record Amplify shows     DNS only (grey)   TO DO
+  @  (root)     CNAME   target Amplify shows for app 1     DNS only (grey)   TO DO
+  www           CNAME   target Amplify shows for app 1     DNS only (grey)   TO DO
+  developers    CNAME   target Amplify shows for app 2     DNS only (grey)   TO DO
+  admin         CNAME   target Amplify shows for app 3     DNS only (grey)   TO DO
+  cdn, games    -       R2 custom domains                  LEAVE AS THEY ARE
+
+  WHY GREY (DNS only) AND NOT ORANGE:
+  - api: Cloudflare's proxy on the free plan REJECTS uploads over 100 MB.
+    Game ZIPs can be 300 MB. Grey = uploads go straight to our server.
+    Grey is also needed for certbot to get the certificate cleanly.
+  - Amplify records: Amplify must see its own servers to issue HTTPS.
+  HOW TO TELL: if "api.mazaagames.com" resolves to 104.21.x.x or 172.67.x.x,
+  it is ORANGE (Cloudflare IPs). It must resolve to 56.228.100.140.
+
+  4.2  Check the DNS (PowerShell on your PC)
+    $ nslookup api.mazaagames.com 1.1.1.1
+        WHAT: asks Cloudflare's DNS where the name points.
+        GOOD: Address: 56.228.100.140
+        Other DNS servers (e.g. Google 8.8.8.8, your PC) may show the OLD
+        answer for up to ~5 minutes after a change. That's caching; wait.
+
+  4.3  HTTPS certificate for the API (on the server, AFTER 4.1 is grey and
+       resolving to 56.228.100.140)
+    $ sudo apt install -y certbot python3-certbot-nginx
+        WHAT: installs certbot and its Nginx plugin.
+    $ sudo certbot --nginx -d api.mazaagames.com
+        WHAT: proves to Let's Encrypt that you own the domain, gets a free
+              certificate, adds HTTPS (port 443) to the Nginx config and
+              redirects http:// to https://.
+        It asks: email (for expiry warnings), accept terms (Y), share email
+        with EFF (Y or N, your choice).
+        GOOD: "Congratulations! You have successfully enabled HTTPS".
+        Renewal is automatic (certificate valid 90 days, renewed before).
+    $ sudo certbot renew --dry-run
+        WHAT: TESTS that automatic renewal will work. Changes nothing.
+
+    Test: https://api.mazaagames.com/api/games -> JSON with a padlock.
+
+
+==============================================================================
+5. THE 3 SITES ON AMPLIFY - FIRST-TIME SETUP              (not done yet)
+==============================================================================
+
+  Do these steps 3 times, once per app:
+      App 1: appRoot = frontend    domain = mazaagames.com (+ www)
       App 2: appRoot = developer   domain = developers.mazaagames.com
       App 3: appRoot = admin       domain = admin.mazaagames.com
 
-  3.1  AWS Console -> AWS Amplify -> Create new app -> GitHub -> authorize
-       -> pick the repo -> branch "master".
+  5.1  AWS Console -> AWS Amplify -> Create new app -> GitHub -> authorize
+       -> repo "mazaagames" -> branch "master".
+       WHY: Amplify watches this branch and rebuilds on every push.
 
-  3.2  Tick "My app is a monorepo" and type the app root (frontend / developer
-       / admin).
+  5.2  Tick "My app is a monorepo" and type the app root.
+       WHY: tells Amplify which folder of the repo is this site.
 
-  3.3  Build settings -> Edit the build spec (amplify.yml) and paste this,
-       changing "frontend" in appRoot to the app's folder:
+  5.3  Build settings -> edit the build spec (amplify.yml), paste this and
+       change "frontend" in appRoot to the app's folder:
 
            version: 1
            applications:
@@ -258,289 +469,413 @@ CONTENTS
                      - '../node_modules/**/*'
                      - '.next/cache/**/*'
 
-       "cd .. && npm ci" installs from the ROOT so shared/ gets linked.
-       Amplify also sets AMPLIFY_MONOREPO_APP_ROOT to the app root. Check it
-       matches appRoot (App settings -> Environment variables).
+       WHAT EACH PART MEANS:
+         nvm use 22          -> build with Node 22 (same as your PC).
+         cd .. && npm ci     -> go UP to the repo root and install there, so
+                                the shared/ workspace gets linked. Installing
+                                inside frontend/ alone would miss shared/.
+         npm run build       -> builds this one site (runs "next build").
+         baseDirectory .next -> the built site Amplify should publish.
+         cache               -> reuse installed packages next time = faster
+                                builds.
+       Also check App settings -> Environment variables has
+       AMPLIFY_MONOREPO_APP_ROOT = the same folder as appRoot.
 
-  3.4  Environment variables (App settings -> Environment variables).
-       Set them BEFORE the first build. NEXT_PUBLIC_* values are baked in
-       at build time, so if you change one later you MUST redeploy.
+  5.4  Environment variables (App settings -> Environment variables)
+       Set them BEFORE the first build.
+       WHY: NEXT_PUBLIC_* values are copied INTO the site when it's built.
+       Change one later -> you must REDEPLOY for it to take effect.
 
        All 3 apps:
            NEXT_PUBLIC_API_URL            = https://api.mazaagames.com
-           NEXT_PUBLIC_GOOGLE_CLIENT_ID   = <your Google client id>
-           NEXT_PUBLIC_FACEBOOK_APP_ID    = <your Facebook app id>
-           NEXT_PUBLIC_DISCORD_CLIENT_ID  = <your Discord client id>
-
+           NEXT_PUBLIC_GOOGLE_CLIENT_ID   = <same as local .env.local>
+           NEXT_PUBLIC_FACEBOOK_APP_ID    = <same as local .env.local>
+           NEXT_PUBLIC_DISCORD_CLIENT_ID  = <same as local .env.local>
        Player site (frontend) ONLY, also:
            NEXT_PUBLIC_SITE_URL           = https://mazaagames.com
            NEXT_PUBLIC_DEVELOPER_URL      = https://developers.mazaagames.com
            NEXT_PUBLIC_ADMIN_URL          = https://admin.mazaagames.com
-           NEXT_PUBLIC_ADSENSE_CLIENT_ID  = ca-pub-XXXXXXXXXXXXXXXX  (optional)
-           NEXT_PUBLIC_ADSENSE_SLOT_HOME_BANNER = <slot id>         (optional)
-           NEXT_PUBLIC_ADSENSE_SLOT_HOME_CORNER = <slot id>         (optional)
-       (DEVELOPER_URL and ADMIN_URL make the old /developer and /admin links
-       redirect to the new sites.)
+           NEXT_PUBLIC_ADSENSE_CLIENT_ID  = ca-pub-...      (optional)
+           NEXT_PUBLIC_ADSENSE_SLOT_HOME_BANNER = <slot id> (optional)
+           NEXT_PUBLIC_ADSENSE_SLOT_HOME_CORNER = <slot id> (optional)
+       NEXT_PUBLIC_API_URL is ONLY the domain - no "/api", no "/" at the end.
+       The code adds "/api/..." itself.
+       DEVELOPER_URL / ADMIN_URL make old links like mazaagames.com/admin
+       redirect to the new sites.
 
-       NEXT_PUBLIC_API_URL is ONLY the domain, with no "/api" and no "/" at
-       the end. The code adds "/api/..." to it by itself.
+  5.5  Save and deploy. Watch the build log. When green, open the test URL
+       Amplify gives (https://master.xxxx.amplifyapp.com).
 
-  3.5  Save and deploy. Watch the build log. When it's green, Amplify gives
-       you a test URL like https://master.xxxxxx.amplifyapp.com. Open it.
+  5.6  Custom domain: App -> Hosting -> Custom domains -> Add domain ->
+       type mazaagames.com -> choose the manual / third-party DNS option
+       (our DNS is in Cloudflare, not Route 53).
+           App 1: root + www     App 2: "developers"     App 3: "admin"
+       Amplify shows DNS records -> add them in Cloudflare as GREY (4.1).
+       Amplify then makes the HTTPS certificate itself (up to ~30 min).
 
-  3.6  Custom domain: App -> Hosting -> Custom domains -> Add domain ->
-       type mazaagames.com (it is NOT in Route 53, so choose the manual /
-       third-party DNS option) and set:
-           App 1: root (mazaagames.com) and www
-           App 2: subdomain "developers"
-           App 3: subdomain "admin"
-       Amplify then shows DNS records to add (a CNAME to verify the
-       certificate and a CNAME/target for each subdomain). Add them in
-       CLOUDFLARE (section 4). Amplify creates the HTTPS certificate itself
-       once it sees the records. It can take up to 30 minutes.
-
-  3.7  Login providers: add the new domains to the allowed origins and
-       redirect URLs in the Google Cloud console, Facebook developer app and
-       Discord developer portal, or social login will fail on the live site.
+  5.7  Social login: add the 3 live domains to allowed origins / redirect URLs
+       in Google Cloud console, Facebook developer app and Discord developer
+       portal. WHY: those services refuse logins from unknown domains.
 
 
-------------------------------------------------------------------------------
-4. FIRST-TIME SETUP - DNS (CLOUDFLARE) AND HTTPS
-------------------------------------------------------------------------------
+==============================================================================
+6. EVERY-TIME DEPLOY (after you change code)
+==============================================================================
 
-  Cloudflare dashboard -> mazaagames.com -> DNS -> Records:
+  STEP 1 - On your PC: build to catch errors, then push
+    $ npm run build                    # in D:\vagstech\mazaa-games
+        WHY: builds all 3 sites; if it fails here it will fail on Amplify.
+    $ cd backend
+    $ npm run build                    # builds the API
+    $ cd ..
+    $ git add .
+    $ git commit -m "what you changed"
+    $ git push origin master
 
-  Name          Type    Value                              Proxy status
-  ------------  ------  ---------------------------------  ----------------
-  (cert check)  CNAME   the _xxxx record Amplify shows     DNS only (grey)
-  @  (root)     CNAME   target Amplify shows for app 1     DNS only (grey)
-  www           CNAME   target Amplify shows for app 1     DNS only (grey)
-  developers    CNAME   target Amplify shows for app 2     DNS only (grey)
-  admin         CNAME   target Amplify shows for app 3     DNS only (grey)
-  api           A       <EC2 ELASTIC_IP>                   DNS only (grey)
-  cdn, games    -       R2 custom domains                  LEAVE AS THEY ARE
+  STEP 2 - The 3 sites: NOTHING TO DO
+    Amplify sees the push and rebuilds automatically. Watch it in the
+    Amplify Console. A change in shared/ affects all 3 sites.
+    Manual redeploy: Amplify -> app -> master -> "Redeploy this version".
 
-  Why "DNS only" (grey cloud, not orange):
-  - Amplify records: Amplify must see its own servers to issue the HTTPS
-    certificate. Orange (proxied) records often break that.
-  - api record: the Cloudflare proxy on the free plan refuses uploads
-    bigger than 100 MB. Game ZIPs can be 300 MB, so they would fail with
-    "413". With grey cloud, uploads go straight to EC2.
-  (Cloudflare lets you use a CNAME on the root "@"; it flattens it for you.)
+  STEP 3 - The API (only if backend/ changed)
+    Log in to the server (3.4), then:
+    $ cd ~/mazaagames
+        WHY: the repo folder on the server.
+    $ git pull
+        WHAT: downloads the new commits from GitHub.
+    $ cd backend
+    $ npm ci
+        WHY: installs any new/changed libraries. Safe to run every time.
+    $ npm run build
+        WHY: turns the new TypeScript into dist/ JavaScript.
+    $ pm2 restart mazaa-api
+        WHY: the running API still uses the OLD code until restarted.
+    $ pm2 logs mazaa-api --lines 20 --nostream
+        WHY: confirm "MongoDB connected" and "API running", no errors.
 
-  Add the "api" record, wait a few minutes, then run certbot (step 2.10).
-  Test:  nslookup api.mazaagames.com     (should show the Elastic IP)
+    Same thing in one line:
+    $ cd ~/mazaagames && git pull && cd backend && npm ci && npm run build && pm2 restart mazaa-api
+        ("&&" = run the next command only if the previous one succeeded.)
 
+  ORDER: if a change touches BOTH the API and a site (e.g. a new API field
+  the site uses), deploy the API FIRST (step 3), then push/redeploy the site.
+  WHY: otherwise the new site calls an API endpoint that isn't live yet.
 
-------------------------------------------------------------------------------
-5. EVERY-TIME DEPLOY (after you change code)            <-- the normal routine
-------------------------------------------------------------------------------
+  One-time scripts (data migrations etc.) run on the server after step 3:
+    $ cd ~/mazaagames/backend && npm run <script-name>
 
-  STEP 1 - On your PC: test, then push
-      npm run build                  (in the root: builds all 3 sites)
-      cd backend && npm run build    (builds the API) && cd ..
-      git add .
-      git commit -m "what you changed"
-      git push origin master
-  Fix any build errors before you push.
-
-  STEP 2 - Player site / Developer portal / Admin panel
-      NOTHING TO DO. Each Amplify app rebuilds and deploys by itself when you
-      push to master. Watch them in the Amplify Console (all 3 run).
-      - Only want ONE site to rebuild? In Amplify, open that app ->
-        Build settings -> turn on "build only when files change in the app
-        root" if you want. Remember shared/ changes affect all 3 sites, so
-        all 3 must rebuild then.
-      - Manual redeploy: Amplify -> app -> branch master -> "Redeploy this
-        version".
-
-  STEP 3 - Backend API (only if backend/ changed)
-      ssh -i "C:\path\to\your-key.pem" ubuntu@<ELASTIC_IP>
-      cd ~/mazaa-games
-      git pull origin master
-      cd backend
-      npm ci                    (only needed if package.json changed, safe always)
-      npm run build
-      pm2 restart mazaa-api
-      pm2 logs mazaa-api --lines 50     (check there are no errors; Ctrl+C to exit)
-
-      Or as one line:
-      cd ~/mazaa-games && git pull && cd backend && npm ci && npm run build && pm2 restart mazaa-api
-
-  STEP 4 - Check the live sites (section 7).
-
-  ORDER when a change touches both API and sites (for example a new API
-  field the site uses): deploy the BACKEND FIRST, then push or redeploy the sites.
-  This keeps the new site from calling an endpoint that isn't live yet.
-
-  If you changed a model and wrote a one-time script (for example a data
-  migration), run it on the server after STEP 3:
-      cd ~/mazaa-games/backend && npm run <script-name>
+  DO I NEED TO KEEP THE TERMINAL OPEN?  NO.
+  Closing PowerShell / the browser terminal / your PC does not stop the
+  server. EC2 keeps running and PM2 keeps the API alive and restarts it
+  after crashes and reboots. Log in only to deploy or check logs.
+  The API stops only if you: Stop/Terminate the instance in the EC2 console
+  (NEVER Terminate - it deletes the server), run "pm2 stop mazaa-api", or the
+  AWS account is suspended.
 
 
-------------------------------------------------------------------------------
-6. CHANGING ENVIRONMENT VARIABLES
-------------------------------------------------------------------------------
+==============================================================================
+7. CHANGING ENVIRONMENT VARIABLES
+==============================================================================
+
+  API (server):
+    $ nano ~/mazaagames/backend/.env       # edit, Ctrl+O, Enter, Ctrl+X
+    $ pm2 restart mazaa-api --update-env
+        WHY "--update-env": PM2 remembers the environment from when the app
+        started. This flag makes it load the new values.
 
   Sites (Amplify):
-      Amplify -> app -> Environment variables -> edit -> Save
-      -> then REDEPLOY (NEXT_PUBLIC_* values only change on a new build).
+    Amplify -> app -> Environment variables -> edit -> Save -> REDEPLOY.
+    WHY redeploy: NEXT_PUBLIC_* values only change on a new build.
 
-  Backend (EC2):
-      ssh in, then
-      nano ~/mazaa-games/backend/.env
-      pm2 restart mazaa-api --update-env
-
-  Never commit .env or .env.local files to Git.
+  Never commit .env or .env.local to Git (they are in .gitignore).
 
 
-------------------------------------------------------------------------------
-7. CHECKING THAT EVERYTHING WORKS
-------------------------------------------------------------------------------
+==============================================================================
+8. CHECKING THAT EVERYTHING WORKS
+==============================================================================
 
-  [ ] https://api.mazaagames.com          responds (no 502 error)
-  [ ] https://mazaagames.com              home page loads, games list shows
-  [ ] Open a game                          it plays (game files load)
-  [ ] Log in / sign up                     works (email + social)
-  [ ] https://developers.mazaagames.com   log in, upload a test game
-  [ ] https://admin.mazaagames.com        log in, see the submission, approve it
-  [ ] https://mazaagames.com/admin        redirects to the admin site
-  [ ] Browser DevTools (F12) -> Console    no red CORS errors
+  [ ] https://api.mazaagames.com/api/games   shows JSON, padlock in browser
+  [ ] https://mazaagames.com                 home page + games list load
+  [ ] Open a game                            it plays
+  [ ] Log in / sign up                       email + Google/Facebook/Discord
+  [ ] https://developers.mazaagames.com      log in, upload a test game
+  [ ] https://admin.mazaagames.com           log in, approve the submission
+  [ ] https://mazaagames.com/admin           redirects to the admin site
+  [ ] Browser F12 -> Console                 no red CORS errors
 
-  Server health:
-      pm2 status            (mazaa-api should be "online")
-      pm2 monit             (live CPU / memory)
-      df -h                 (disk space - uploads fill it up over time)
-
-
-------------------------------------------------------------------------------
-8. ROLLBACK (UNDO A BAD DEPLOY)
-------------------------------------------------------------------------------
-
-  Sites: Amplify -> app -> master branch -> pick an older successful build
-         -> "Redeploy this version". Takes a few minutes.
-
-  Backend:
-      cd ~/mazaa-games
-      git log --oneline -10              (find the last good commit)
-      git checkout <good-commit-id>
-      cd backend && npm ci && npm run build && pm2 restart mazaa-api
-  After you fix the code and push, go back to master:
-      cd ~/mazaa-games && git checkout master && git pull
+  Server health (on the server):
+    $ pm2 status        -> mazaa-api "online", restart count (↺) not growing
+    $ pm2 monit         -> live CPU/memory (press q to quit)
+    $ df -h             -> disk space ("/" should not be near 100%)
+    $ free -h           -> memory
 
 
-------------------------------------------------------------------------------
-9. TROUBLESHOOTING
-------------------------------------------------------------------------------
+==============================================================================
+9. ROLLBACK (UNDO A BAD DEPLOY)
+==============================================================================
 
-  Problem: Amplify build fails with "Cannot find module '@mazaa/shared'"
-  Fix:     the preBuild must run "cd .. && npm ci" (install from the root).
-           Check appRoot and AMPLIFY_MONOREPO_APP_ROOT are the same.
+  Sites: Amplify -> app -> master -> pick an older green build ->
+         "Redeploy this version".
 
-  Problem: Amplify says the Next.js version is not supported
-  Fix:     use section 10 (run the sites on EC2 with PM2).
-
-  Problem: Site loads but shows no data / "Network error"
-  Fix:     NEXT_PUBLIC_API_URL is wrong or missing -> fix it in Amplify and
-           REDEPLOY. Or the API is down -> pm2 status / pm2 logs.
-
-  Problem: Console shows a "CORS policy" error
-  Fix:     FRONTEND_URL / DEVELOPER_URL / ADMIN_URL in backend/.env must
-           exactly match the site address (https, no trailing slash).
-           Then: pm2 restart mazaa-api --update-env
-
-  Problem: 502 Bad Gateway on api.mazaagames.com
-  Fix:     the Node app is down. pm2 logs mazaa-api -> often a bad
-           MONGODB_URI, or the server IP isn't allowed in Atlas.
-
-  Problem: "413 Request Entity Too Large" when uploading a game
-  Fix:     1) the "api" record in Cloudflare must be DNS only (grey cloud);
-              the orange proxy blocks uploads over 100 MB.
-           2) client_max_body_size in the Nginx config (step 2.9), then
-              sudo nginx -t && sudo systemctl reload nginx
-
-  Problem: Social login fails only on the live site
-  Fix:     add the live domain to Google / Facebook / Discord app settings.
-
-  Problem: Uploads fail, or images / games don't show on the live site
-  Fix:     npm run check-r2 on the server. Check the R2_* keys and
-           MEDIA_PUBLIC_URL / GAMES_PUBLIC_URL in backend/.env, then
-           pm2 restart mazaa-api --update-env
-
-  Problem: Server disk full
-  Fix:     df -h. Files live in R2, so this is usually old temp files or
-           logs: pm2 flush (clears logs), sudo rm -f /tmp/mazaa-game-*.zip,
-           or increase the EBS volume.
+  API:
+    $ cd ~/mazaagames
+    $ git log --oneline -10
+        WHAT: shows the last 10 commits with their short IDs.
+    $ git checkout <good-commit-id>
+        WHAT: switches the code back to that commit.
+    $ cd backend && npm ci && npm run build && pm2 restart mazaa-api
+  After fixing and pushing the code, go back to the latest version:
+    $ cd ~/mazaagames && git checkout master && git pull
+    $ cd backend && npm ci && npm run build && pm2 restart mazaa-api
 
 
-------------------------------------------------------------------------------
-10. ALTERNATIVE: ALL 4 APPS ON ONE EC2 SERVER (CHEAPER, ONE BILL)
-------------------------------------------------------------------------------
+==============================================================================
+10. PROBLEMS WE ACTUALLY HIT (22-12-2026), AND HOW WE FIXED THEM
+==============================================================================
 
-  Each app still has its own domain and its own process. They just share
-  one machine. Use a t3.medium (4 GB RAM), because building Next.js needs memory.
+  10.1 "ssh: connect to host ... port 22: Connection timed out"
+       CAUSE: the network blocked SSH: the security group's SSH rule didn't
+              allow our current home IP (Indian ISPs change it often), and/or
+              the instance IP had changed.
+       FIX:   Security group -> SSH 22 from our IP (or 0.0.0.0/0 during
+              setup). Use EC2 Instance Connect (browser) as a backup.
+       TIP:   "timed out" = network/firewall. "Permission denied" = key/user.
 
-  10.1 Do section 2 completely (backend). Then on the same server:
+  10.2 ssh -i "C:\Users\PC\Downloads" ...   (folder instead of key)
+       CAUSE: -i must point to the .pem FILE.
+       FIX:   ssh -i "C:\Users\PC\Downloads\mazaa-games.pem" ubuntu@56.228.100.140
 
-  10.2 Create the .env.local for each site (same values as section 3.4):
-           nano ~/mazaa-games/frontend/.env.local
-           nano ~/mazaa-games/developer/.env.local
-           nano ~/mazaa-games/admin/.env.local
+  10.3 The server's IP changed (13.63.236.119 -> 16.171.67.87)
+       CAUSE: no Elastic IP; AWS gives a new IP on each stop/start.
+       FIX:   Elastic IP 56.228.100.140 attached (3.3). Updated Atlas,
+              Cloudflare and the SSH command to use it.
 
-  10.3 Build and start the 3 sites
-           cd ~/mazaa-games
-           npm ci
-           npm run build
-           pm2 start npm --name mazaa-web       -- run start -w frontend
-           pm2 start npm --name mazaa-developer -- run start -w developer
-           pm2 start npm --name mazaa-admin     -- run start -w admin
-           pm2 save
+  10.4 "Command 'pm2' not found"
+       CAUSE: the "sudo npm install -g pm2" step was skipped/failed.
+       FIX:   sudo npm install -g pm2   then start the app again.
 
-  10.4 Nginx: one file per site, same as step 2.9 but with these changes:
-           mazaagames.com www.mazaagames.com  -> proxy_pass http://127.0.0.1:3000;
-           developers.mazaagames.com          -> proxy_pass http://127.0.0.1:3001;
-           admin.mazaagames.com               -> proxy_pass http://127.0.0.1:3002;
-       (client_max_body_size can be 10M for these three.)
-       Then:  sudo nginx -t && sudo systemctl reload nginx
+  10.5 pm2 shows "online" but the ↺ (restarts) column was 15, 30, 47...
+       CAUSE: the app crashed a few seconds after each start and PM2 kept
+              restarting it, so it LOOKED online.
+       FIX:   pm2 logs mazaa-api --lines 40 --nostream  -> read the real
+              error (it was 10.7).
+       LESSON: always check the ↺ number, not only "online".
 
-  10.5 DNS in Cloudflare: A records for @, www, developers, admin and api
-       -> the Elastic IP, all "DNS only" (grey cloud). Leave cdn and games as they are.
-       HTTPS for all of them at once:
-           sudo certbot --nginx -d mazaagames.com -d www.mazaagames.com \
-             -d developers.mazaagames.com -d admin.mazaagames.com -d api.mazaagames.com
+  10.6 Pasting the Node setup command gave "usage: sudo -h | -K ..."
+       CAUSE: the long line "curl ... | sudo -E bash -" was split in two
+              when pasted; "sudo -E" ran with nothing after it.
+       FIX:   Ctrl+C to clear the leftover, then use the 2-step version:
+              download to a file, then "sudo bash nodesource_setup.sh".
+       LESSON: paste one command at a time; split long ones.
 
-  10.6 EVERY-TIME DEPLOY with this setup:
-           ssh -i "C:\path\to\your-key.pem" ubuntu@<ELASTIC_IP>
-           cd ~/mazaa-games && git pull origin master
+  10.7 MongoDB connection error: querySrv EBADNAME _mongodb._tcp.<cluster>...
+       CAUSE: the server's .env still had the PLACEHOLDER from .env.example
+              (mongodb+srv://<user>:<password>@<cluster>...).
+       FIX:   rm .env ; nano .env ; paste the REAL local values ; save ;
+              pm2 restart mazaa-api --update-env
+       CHECK: grep -nE "<|change_this" .env   -> must print nothing.
+       NOTE:  typing ".env" alone at the prompt does nothing useful
+              ("command not found"). To empty a file use "> .env" or rm it.
 
-           # backend changed:
-           cd backend && npm ci && npm run build && pm2 restart mazaa-api && cd ..
+  10.8 Red "NodeVersionSupportWarning ... require node >=22" in the logs
+       CAUSE: the server had Node 20; the AWS SDK (used for R2) will need
+              Node 22 from January 2027. A warning, not an error.
+       FIX:   upgraded to Node 22 (3.5), reinstalled pm2, "pm2 update",
+              npm ci + build, restart.
+       NOTE:  old lines stay in the log file. "pm2 flush" empties the logs
+              so you only see fresh output.
 
-           # any site or shared/ changed:
-           npm ci
-           npm run build -w frontend  && pm2 restart mazaa-web
-           npm run build -w developer && pm2 restart mazaa-developer
-           npm run build -w admin     && pm2 restart mazaa-admin
-       (Rebuild only the site that changed. If shared/ changed, rebuild all 3.)
-       If a build runs out of memory, add swap:
-           sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile
-           sudo mkswap /swapfile && sudo swapon /swapfile
+  10.9 Live sites got HTTP 500 from the API (CORS)
+       CAUSE: FRONTEND_URL, DEVELOPER_URL, ADMIN_URL were missing from the
+              server .env (the local .env doesn't have them). The API only
+              allowed localhost, and rejects other sites with a 500.
+       FIX:   added the 3 lines to the server .env,
+              pm2 restart mazaa-api --update-env.
+       CHECK: all 3 sites -> 200; any other site -> blocked (correct).
+
+  10.10 http://localhost:5000 in the PC browser: ERR_CONNECTION_REFUSED
+       CAUSE: "localhost" means YOUR PC. The API runs on the AWS server.
+       FIX:   nothing broken. From your PC use http://56.228.100.140/... or
+              https://api.mazaagames.com/... ; "curl localhost:5000" only
+              works ON the server.
+
+  10.11 http://56.228.100.140 showed "Welcome to nginx!"
+       CAUSE: Nginx installed but our config not enabled yet, and the
+              "default" site still on.
+       FIX:   steps 3.11 (create config, ln -sf, rm default, nginx -t,
+              reload).
+
+  10.12 Duplicate HTTPS rule in the security group
+       CAUSE: HTTPS 443 was already allowed; a second identical row was added.
+       FIX:   delete the duplicate row (AWS won't save duplicates).
+       NOTE:  port 443 tests "closed" until certbot sets up HTTPS - because
+              nothing listens on 443 yet, not because of the firewall.
+
+  10.13 api.mazaagames.com pointed to 104.21.x.x / 172.67.x.x
+       CAUSE: the Cloudflare record was ORANGE (proxied).
+       FIX:   cancelled certbot (typed c), set the record to GREY, waited a
+              minute, ran certbot again -> success.
 
 
-------------------------------------------------------------------------------
-11. QUICK COMMAND CHEAT-SHEET
-------------------------------------------------------------------------------
+==============================================================================
+11. OTHER PROBLEMS AND FIXES
+==============================================================================
 
-  Connect:          ssh -i "C:\path\to\your-key.pem" ubuntu@<ELASTIC_IP>
-  Deploy backend:   cd ~/mazaa-games && git pull && cd backend && npm ci && npm run build && pm2 restart mazaa-api
-  App status:       pm2 status
-  App logs:         pm2 logs mazaa-api --lines 100
-  Restart w/ env:   pm2 restart mazaa-api --update-env
-  Nginx test:       sudo nginx -t
-  Nginx reload:     sudo systemctl reload nginx
-  Nginx errors:     sudo tail -n 50 /var/log/nginx/error.log
-  Disk space:       df -h
-  Renew HTTPS test: sudo certbot renew --dry-run
-  Sites redeploy:   push to master (auto)  OR  Amplify -> Redeploy this version
+  Amplify: "Cannot find module '@mazaa/shared'"
+    -> preBuild must be "cd .. && npm ci"; appRoot and
+       AMPLIFY_MONOREPO_APP_ROOT must match.
+  Amplify: Next.js version not supported
+    -> use section 13 (sites on EC2).
+  Site loads but no data / "Network error"
+    -> NEXT_PUBLIC_API_URL wrong or missing: fix in Amplify and REDEPLOY.
+       Or the API is down: pm2 status / pm2 logs.
+  502 Bad Gateway on api.mazaagames.com
+    -> Nginx is up but the Node app isn't. pm2 status, pm2 logs. Often a bad
+       MONGODB_URI or the server IP missing in Atlas Network Access.
+  "413 Request Entity Too Large" on game upload
+    -> api record must be GREY in Cloudflare; client_max_body_size 350M in
+       the Nginx config; sudo nginx -t && sudo systemctl reload nginx.
+  Social login fails only on the live site
+    -> add the live domain in Google / Facebook / Discord settings.
+  Uploads fail / images don't show
+    -> npm run check-r2 on the server; check R2_* keys, MEDIA_PUBLIC_URL,
+       GAMES_PUBLIC_URL; pm2 restart mazaa-api --update-env.
+  Disk full
+    -> df -h; pm2 flush (logs); sudo rm -f /tmp/mazaa-game-*.zip (old temp
+       uploads); or enlarge the EBS volume in the EC2 console.
+  Certificate problems
+    -> sudo certbot certificates (shows expiry); sudo certbot renew.
+  Nginx won't reload
+    -> sudo nginx -t shows the exact line with the mistake;
+       sudo tail -n 50 /var/log/nginx/error.log for runtime errors.
+
+
+==============================================================================
+12. COMMAND DICTIONARY (what each command is for)
+==============================================================================
+
+  --- Linux basics ---
+  cd <folder>            go into a folder. "cd ~" = home, "cd .." = up one.
+  ls                     list files in the current folder. "ls -la" also
+                         shows hidden files like .env.
+  pwd                    print which folder you are in.
+  nano <file>            simple text editor. Ctrl+O save, Enter, Ctrl+X exit.
+  cat <file>             print a whole file (careful with .env - secrets!).
+  rm <file>              delete a file (no recycle bin!).
+  grep <text> <file>     search a file for text.
+  clear                  clean the screen.
+  Ctrl+C                 stop the command that's running / clear the line.
+  sudo <command>         run as administrator.
+  df -h / free -h        disk space / memory.
+
+  --- Installing software ---
+  sudo apt update        refresh the list of available software.
+  sudo apt upgrade -y    update installed software.
+  sudo apt install -y X  install program X.
+  sudo npm install -g X  install a Node tool for the whole server.
+
+  --- Git ---
+  git clone <url>        download a repo the first time.
+  git pull               get the newest commits (every deploy).
+  git log --oneline -10  last 10 commits (for rollback).
+  git checkout <id>      switch the code to a commit or branch.
+
+  --- npm (inside backend/) ---
+  npm ci                 install exact library versions from the lockfile.
+  npm run build          compile TypeScript -> dist/.
+  npm run check-r2       test the Cloudflare R2 connection.
+  npm run create-admin   create an admin login (first time).
+  npm run cleanup-uploads  remove unused uploaded files now.
+
+  --- PM2 (keeps the API running) ---
+  pm2 start dist/index.js --name mazaa-api   start the API (first time).
+  pm2 restart mazaa-api                      restart after new code.
+  pm2 restart mazaa-api --update-env         restart AND reload .env.
+  pm2 stop mazaa-api                         stop it (site goes down!).
+  pm2 status                                 is it online? restart count?
+  pm2 logs mazaa-api --lines 40 --nostream   last 40 log lines.
+  pm2 logs mazaa-api                         live logs (Ctrl+C to exit).
+  pm2 flush                                  empty the log files.
+  pm2 monit                                  live CPU / memory screen.
+  pm2 save                                   remember running apps.
+  pm2 startup                                auto-start PM2 on boot.
+  pm2 update                                 reload PM2 after Node upgrade.
+
+  --- Nginx ---
+  sudo nginx -t                    test config (always before reload).
+  sudo systemctl reload nginx      apply config, no downtime.
+  sudo systemctl restart nginx     full restart (if reload isn't enough).
+  sudo systemctl status nginx      is Nginx running?
+  sudo tail -n 50 /var/log/nginx/error.log   recent Nginx errors.
+
+  --- HTTPS ---
+  sudo certbot --nginx -d <domain> get + install a certificate.
+  sudo certbot certificates        list certificates and expiry dates.
+  sudo certbot renew --dry-run     test auto-renewal.
+
+  --- Testing ---
+  curl -s http://localhost:5000/api/games | head -c 200
+                         test the API from the server (skips Nginx).
+  curl -s http://localhost/api/games | head -c 200
+                         test through Nginx, from the server.
+  nslookup api.mazaagames.com 1.1.1.1
+                         (PowerShell on PC) where does the name point?
+  openssl rand -hex 64   make a random secret (JWT_SECRET).
+
+
+==============================================================================
+13. ALTERNATIVE: ALL 4 APPS ON ONE EC2 SERVER (if Amplify can't be used)
+==============================================================================
+
+  Each app still has its own domain and its own PM2 process; they share one
+  machine. Use t3.medium (4 GB RAM) - building Next.js needs memory.
+
+  13.1 Do section 3 fully (the API is already running).
+  13.2 Create each site's settings (same values as 5.4):
+    $ nano ~/mazaagames/frontend/.env.local
+    $ nano ~/mazaagames/developer/.env.local
+    $ nano ~/mazaagames/admin/.env.local
+  13.3 Build and start:
+    $ cd ~/mazaagames
+    $ npm ci                  # installs for all 3 sites + shared (root!)
+    $ npm run build           # builds all 3 sites
+    $ pm2 start npm --name mazaa-web       -- run start -w frontend
+    $ pm2 start npm --name mazaa-developer -- run start -w developer
+    $ pm2 start npm --name mazaa-admin     -- run start -w admin
+    $ pm2 save
+      ("-w frontend" = run the script of that workspace; ports 3000/3001/3002)
+  13.4 Nginx: one config file per site like 3.11, with proxy_pass to
+       127.0.0.1:3000 (mazaagames.com www.mazaagames.com),
+       127.0.0.1:3001 (developers...) and 127.0.0.1:3002 (admin...).
+       client_max_body_size 10M is enough for these.
+  13.5 Cloudflare: A records @, www, developers, admin -> 56.228.100.140, GREY.
+       $ sudo certbot --nginx -d mazaagames.com -d www.mazaagames.com -d developers.mazaagames.com -d admin.mazaagames.com
+  13.6 Every-time deploy:
+    $ cd ~/mazaagames && git pull && npm ci
+    $ npm run build -w frontend  && pm2 restart mazaa-web
+    $ npm run build -w developer && pm2 restart mazaa-developer
+    $ npm run build -w admin     && pm2 restart mazaa-admin
+      (Rebuild only what changed; a shared/ change -> rebuild all 3.)
+  If a build runs out of memory, add 2 GB swap (extra memory on disk):
+    $ sudo fallocate -l 2G /swapfile
+    $ sudo chmod 600 /swapfile
+    $ sudo mkswap /swapfile
+    $ sudo swapon /swapfile
+
+
+==============================================================================
+14. QUICK CHEAT-SHEET
+==============================================================================
+
+  Log in:          ssh -i "C:\Users\PC\Downloads\mazaa-games.pem" ubuntu@56.228.100.140
+                   (or EC2 -> instance -> Connect -> EC2 Instance Connect)
+  Deploy API:      cd ~/mazaagames && git pull && cd backend && npm ci && npm run build && pm2 restart mazaa-api
+  Deploy sites:    git push origin master   (Amplify does the rest)
+  Is API up?       pm2 status
+  API logs:        pm2 logs mazaa-api --lines 40 --nostream
+  Edit settings:   nano ~/mazaagames/backend/.env  then  pm2 restart mazaa-api --update-env
+  Nginx check:     sudo nginx -t && sudo systemctl reload nginx
+  Test API:        https://api.mazaagames.com/api/games
+  DNS check (PC):  nslookup api.mazaagames.com 1.1.1.1
 
 ==============================================================================
