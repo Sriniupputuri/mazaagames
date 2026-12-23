@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { DEVELOPER_URL, ADMIN_URL } from "@mazaa/shared/lib/urls";
 import Link from "next/link";
-import Image from "next/image";
+import GameImage from "@/components/GameImage";
 import { useRouter } from "next/navigation";
 import { Icon } from "@iconify/react";
 import AvatarPicker, { AvatarButton } from "@mazaa/shared/components/AvatarPicker";
@@ -194,7 +194,7 @@ export default function ProfilePage() {
                         style={{ background: "rgba(255,255,255,0.85)", border: "1px solid rgba(0,0,0,0.08)" }}
                       >
                         <div className="relative w-16 h-9 rounded-lg overflow-hidden shrink-0">
-                          <Image src={entry.game.thumbnail} alt={entry.game.title} fill className="object-cover" unoptimized />
+                          <GameImage src={entry.game.thumbnail} alt={entry.game.title} sizes="4rem" />
                         </div>
                         <div className="flex-1 min-w-0">
                           <p className="text-sm font-bold truncate" style={{ color: "#160042" }}>{entry.game.title}</p>

@@ -33,6 +33,8 @@ export default function RootLayout({
   return (
     <html lang="en" className={`h-full ${nunito.variable}`}>
       <head>
+        {/* The icons come from here: connect early, so they show sooner */}
+        <link rel="preconnect" href="https://api.iconify.design" crossOrigin="anonymous" />
         {/* AdSense: the exact tag from AdSense, written into <head> in the page's HTML
             (not added later by JavaScript), so Google's site check can find it. */}
         {ADSENSE_CLIENT_ID && (

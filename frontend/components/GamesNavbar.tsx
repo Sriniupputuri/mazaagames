@@ -190,12 +190,12 @@ export default function GamesNavbar({ query, onSearch, games, genres, onGenre, o
         className="shrink-0 ml-2 lg:ml-[0.48rem] lg:mr-2 rounded-xl transition-transform hover:scale-[1.03] focus-visible:outline-2"
       >
         <Image
-          src="/brand/mazaa-games-full-logo.gif"
+          src="/brand/mazaa-games-full-logo-small.webp"
           alt="Mazaa Games"
-          width={1500}
-          height={500}
+          width={400}
+          height={133}
           unoptimized
-          preload
+          loading="eager"
           draggable={false}
           className="w-28 sm:w-36 lg:w-[12.125rem] h-auto select-none"
         />

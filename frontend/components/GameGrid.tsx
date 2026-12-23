@@ -29,6 +29,9 @@ function spanClass(size: 1 | 2 | 3): string {
   }
 }
 
+/** About one row on a desktop: these pictures load first */
+const IN_VIEW = 6;
+
 const SKELETONS: Array<1 | 2 | 3> = [
   3, 1, 1, 2, 2, 1, 1, 3, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 1,
 ];
@@ -113,11 +116,11 @@ export default function GameGrid({
   return (
     <div className={gridClass}>
       {labelCell}
-      {games.map((game) => {
+      {games.map((game, i) => {
         const size = sizeByKey?.get(game._id ?? game.slug) ?? 1;
         return (
           <div key={game._id ?? game.slug} className={`aspect-square ${spanClass(size)}`}>
-            <GameCard game={game} size={uniform ? 3 : size} />
+            <GameCard game={game} size={uniform ? 3 : size} eager={i < IN_VIEW} />
           </div>
         );
       })}

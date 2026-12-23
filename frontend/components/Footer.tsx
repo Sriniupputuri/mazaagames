@@ -59,13 +59,13 @@ export default function Footer({ wide = false, onCategorySelect }: Props) {
           {/* Brand + socials */}
           <div className="flex flex-col gap-4">
             <div>
-              {/* Full-name brand logo (animated GIF, 2.6 MB): lazy, so it only loads once the footer is scrolled to */}
+              {/* Full-name brand logo (animated): lazy, so it only loads once the footer is scrolled to */}
               <Link href="/" aria-label="Mazaa Games home" className="inline-block mb-1">
                 <Image
-                  src="/brand/mazaa-games-full-logo.gif"
+                  src="/brand/mazaa-games-full-logo-small.webp"
                   alt="Mazaa Games"
-                  width={1500}
-                  height={500}
+                  width={400}
+                  height={133}
                   unoptimized
                   loading="lazy"
                   className="w-[11.25rem] h-auto"

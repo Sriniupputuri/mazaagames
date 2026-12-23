@@ -11,6 +11,8 @@ import type { Game } from "@mazaa/shared/types";
  */
 
 const COUNT = 10;
+/** About as many as fit across a desktop: their pictures load first */
+const IN_VIEW = 5;
 
 interface Props {
   games: Game[];
@@ -47,7 +49,7 @@ export default function TopGames({ games, loading = false }: Props) {
                     {i + 1}
                   </span>
                   <div className="relative w-32 h-44 lg:w-44 lg:h-60">
-                    <GameCard game={game} size={3} />
+                    <GameCard game={game} size={3} eager={i < IN_VIEW} />
                   </div>
                 </li>
               ))}

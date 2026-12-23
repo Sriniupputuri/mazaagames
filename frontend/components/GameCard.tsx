@@ -2,7 +2,7 @@
 
 import { useState, useRef } from "react";
 import Link from "next/link";
-import Image from "next/image";
+import GameImage from "@/components/GameImage";
 import LogoSparks from "./LogoSparks";
 import { Game } from "@mazaa/shared/types";
 
@@ -11,9 +11,11 @@ interface GameCardProps {
   size?: 1 | 2 | 3;
   /** The name always visible under a landscape picture, instead of over the picture on hover. */
   caption?: boolean;
+  /** In view as soon as the page opens: its picture loads first. */
+  eager?: boolean;
 }
 
-export default function GameCard({ game, size = 1, caption = false }: GameCardProps) {
+export default function GameCard({ game, size = 1, caption = false, eager = false }: GameCardProps) {
   const [hovered, setHovered] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
 
@@ -50,15 +52,14 @@ export default function GameCard({ game, size = 1, caption = false }: GameCardPr
       >
         <div className="relative w-full h-full rounded-2xl overflow-hidden">
           {/* Static thumbnail */}
-          <Image
+          <GameImage
             src={game.thumbnail}
             alt={caption ? "" : game.title}
-            fill
-            unoptimized
-            className={`object-cover transition-all duration-500 ${
+            eager={eager}
+            className={`transition-all duration-500 ${
               hovered && game.previewVideo ? "opacity-0" : "opacity-100"
             }`}
-            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 25vw, 16vw"
+            sizes={`(max-width: 640px) ${caption ? "50vw" : "30vw"}, (max-width: 1024px) 25vw, 16vw`}
           />
 
           {/* Preview video */}

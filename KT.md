@@ -330,6 +330,8 @@ Base: `NEXT_PUBLIC_API_URL` (e.g. `http://localhost:5000`). 🔒 = needs a login
 - `/earnings`: enter what each developer game earned per month (50% goes to the developer) and record payouts (from $100). Terms: `backend/src/utils/earnings.ts` and `shared/data/earnings.ts`, keep both the same. Models: `GameEarning`, `Payout` (whole US cents)
 
 ### Shared pieces
+- Home page: `app/page.tsx` (server) reads the games and categories, kept for a minute, and passes them to `components/HomeContent.tsx`, which asks the API itself only if the server got no answer
+- `GameImage`: every game picture on the player site. Next.js resizes pictures from the servers in `frontend/lib/imageHosts.ts`; add a new picture server there, or its pictures show at full size
 - `app/layout.tsx`: Nunito font, AdSense script (only if the client ID is set), `AnimatedBackground` (parallax blobs), `AuthProvider`
 - `Avatar`: profile icon, one of 12 drawn anime faces (`User.avatar`) or the first letter. Chosen on `/profile` and in the portal's account menu (`shared/components/AvatarPicker.tsx`). Ids are in `shared/data/avatars.ts` and `backend/src/models/User.ts`, keep both the same
 - `FacetBackground`: low-poly peach/orange background, plus a purple "night" variant for the bubbles page
@@ -528,7 +530,7 @@ e76891f Restructure into frontend/ + backend/ monorepo
 
 **Platform**
 - Presigned direct-to-bucket ZIP uploads
-- Converting thumbnails to WebP (sharp) and compressing trailers (ffmpeg)
+- Compressing trailers (ffmpeg)
 - A separate games domain for isolation
 - Rate-limiting the login and upload endpoints
 - Developer analytics: likes (plays, play time and earnings are done)

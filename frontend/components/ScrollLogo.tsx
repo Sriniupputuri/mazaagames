@@ -113,7 +113,7 @@ export default function ScrollLogo() {
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/brand/mazaa-games-full-logo.gif"
+          src="/brand/mazaa-games-full-logo.webp"
           alt="Mazaa Games"
           width={1500}
           height={500}
@@ -134,7 +134,7 @@ export default function ScrollLogo() {
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/brand/mazaa-games-logo.gif"
+          src="/brand/mazaa-games-logo.webp"
           alt=""
           width={800}
           height={800}

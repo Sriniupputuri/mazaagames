@@ -129,12 +129,13 @@ function RegularCard({ item, active, onSelect }: {
 /** Every fallback genre, featured first, for places that show them all in one list. */
 export const FALLBACK_CATEGORIES: CategoryItem[] = [...FALLBACK_FEATURED, ...FALLBACK_REGULAR];
 
-/** The genres set up in the admin panel (the fallback list until they load). */
-export function useCategories() {
-  const [featured, setFeatured] = useState<CategoryItem[]>(FALLBACK_FEATURED);
-  const [regular, setRegular] = useState<CategoryItem[]>(FALLBACK_REGULAR);
+/** The genres set up in the admin panel (the fallback list until they load, unless the server already sent them). */
+export function useCategories(initial?: Category[] | null) {
+  const [featured, setFeatured] = useState<CategoryItem[]>(() => initial?.length ? initial.filter((c) => c.section === "featured").map(toItem) : FALLBACK_FEATURED);
+  const [regular, setRegular] = useState<CategoryItem[]>(() => initial?.length ? initial.filter((c) => c.section === "regular").map(toItem) : FALLBACK_REGULAR);
 
   useEffect(() => {
+    if (initial?.length) return;
     api
       .getCategories()
       .then((categories) => {
@@ -143,7 +144,7 @@ export function useCategories() {
         setRegular(categories.filter((c) => c.section === "regular").map(toItem));
       })
       .catch(() => {}); // keep fallback if the API is unreachable
-  }, []);
+  }, [initial]);
 
   return { featured, regular };
 }

@@ -1,11 +1,11 @@
 "use client";
 
 import { useState, useRef, useEffect, useCallback } from "react";
-import Image from "next/image";
 import { Icon } from "@iconify/react";
 import { Game, PLAYER_REPORT_REASONS } from "@mazaa/shared/types";
 import { api } from "@mazaa/shared/lib/api";
 import { isHostedGame, liveGameUrl } from "@mazaa/shared/lib/gameUrls";
+import GameImage from "@/components/GameImage";
 import FavoriteButton from "@/components/FavoriteButton";
 import LikeDislikeButtons from "@/components/LikeDislikeButtons";
 import usePlayTime from "@/components/usePlayTime";
@@ -312,10 +312,10 @@ export default function GamePlayer({ game, hottest = false, onPlay }: GamePlayer
         {/* Before playing: the game's picture and "Play Now", over a blurred copy of the picture */}
         {!started && (
           <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 lg:gap-4 overflow-hidden">
-            <Image src={game.thumbnail} alt="" fill unoptimized className="object-cover scale-125 blur-2xl" />
+            <GameImage src={game.thumbnail} alt="" sizes="4rem" eager className="scale-125 blur-2xl" />
             <div className="absolute inset-0 bg-gradient-to-b from-[rgba(58,28,120,0.45)] to-[rgba(22,0,66,0.9)]" />
             <div className="relative h-[48%] aspect-square rounded-2xl lg:rounded-3xl overflow-hidden shadow-2xl">
-              <Image src={game.thumbnail} alt={game.title} fill unoptimized className="object-cover" />
+              <GameImage src={game.thumbnail} alt={game.title} sizes="(max-width: 1024px) 50vw, 24rem" eager />
             </div>
             <button
               type="button"
@@ -450,7 +450,7 @@ export default function GamePlayer({ game, hottest = false, onPlay }: GamePlayer
           <div className="flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-2 p-2.5 sm:px-3 bg-[rgba(58,28,120,0.55)]">
             <div className="flex items-center gap-3 min-w-0 w-full sm:w-auto sm:flex-1">
               <div className="relative w-11 h-11 sm:w-12 sm:h-12 rounded-xl overflow-hidden shrink-0">
-                <Image src={game.thumbnail} alt="" fill unoptimized className="object-cover" />
+                <GameImage src={game.thumbnail} alt="" sizes="4rem" />
               </div>
               <div className="min-w-0">
                 <h1 className="font-extrabold text-base lg:text-lg text-white leading-tight truncate">{game.title}</h1>

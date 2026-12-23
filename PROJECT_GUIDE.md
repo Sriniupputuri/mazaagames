@@ -376,7 +376,8 @@ The QA tool needs the backend to be reachable. If the log says *"reporter not co
 **Platform**
 - [x] Move uploads from local disk to object storage plus a CDN (`STORAGE_DRIVER=r2`, see section 1).
 - [ ] Upload big ZIPs straight to the bucket with presigned URLs, so they don't pass through Express.
-- [ ] Resize thumbnails to WebP with sharp and compress trailers with ffmpeg at upload time.
+- [x] Resize thumbnails to WebP with sharp at upload time (`shrinkImage` in `backend/src/utils/uploads.ts`).
+- [ ] Compress trailers with ffmpeg at upload time.
 - [ ] Serve games from a separate domain (for example `games.mazaagames.com`) for stronger isolation from the main site.
 - [ ] Rate-limit uploads and login endpoints.
 - [ ] Developer analytics: plays, likes and play time per published game.

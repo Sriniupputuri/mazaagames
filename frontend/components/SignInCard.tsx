@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
+import GameImage from "@/components/GameImage";
 import { Icon } from "@iconify/react";
 import { useAuth } from "@mazaa/shared/contexts/AuthContext";
 import { api } from "@mazaa/shared/lib/api";
@@ -43,11 +44,11 @@ function LogoFan() {
           className="absolute left-1/2 top-3 w-24 h-28 -ml-12 rounded-2xl overflow-hidden bg-[#5b32a8] shadow-lg origin-[50%_130%]"
           style={{ transform: `translateX(${step * 1.3}rem) rotate(${step * 11}deg) scale(${1 - Math.abs(step) * 0.07})` }}
         >
-          {pictures[i] && <Image src={pictures[i]} alt="" fill unoptimized className="object-cover" />}
+          {pictures[i] && <GameImage src={pictures[i]} alt="" sizes="7rem" />}
         </div>
       ))}
       <div className="absolute left-1/2 top-0 w-32 h-32 -ml-16 rounded-3xl flex items-center justify-center bg-[rgba(110,70,190,0.45)] backdrop-blur-md border border-white/25 shadow-2xl">
-        <Image src="/brand/mazaa-games-logo.gif" alt="" width={800} height={800} unoptimized className="w-28 h-28" />
+        <Image src="/brand/mazaa-games-logo.webp" alt="" width={320} height={320} unoptimized className="w-28 h-28" />
       </div>
     </div>
   );

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
+import GameImage from "@/components/GameImage";
 import { Icon } from "@iconify/react";
 import CenteredIcon from "@mazaa/shared/components/CenteredIcon";
 import { genresWithGames, matches } from "./GenreRows";
@@ -38,7 +38,7 @@ function GameList({ games }: { games: Game[] }) {
             className="flex items-center gap-4 p-1 -mx-1 rounded-2xl text-white hover:bg-white/10 transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2"
           >
             <span className="relative shrink-0 w-24 h-14 lg:w-28 lg:h-16 rounded-xl overflow-hidden bg-white/10">
-              <Image src={game.thumbnail} alt="" fill unoptimized sizes="7rem" className="object-cover" />
+              <GameImage src={game.thumbnail} alt="" sizes="7rem" />
             </span>
             <span className="min-w-0 text-base lg:text-lg font-bold leading-tight line-clamp-2">{game.title}</span>
           </Link>

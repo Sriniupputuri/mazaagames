@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import GameImage from "@/components/GameImage";
 import { animate, useReducedMotion } from "motion/react";
 import { Game } from "@mazaa/shared/types";
 import BubbleActions from "@/components/BubbleActions";
@@ -701,8 +702,7 @@ function BubbleDetails({
       onPointerLeave={(e) => { if (e.pointerType === "mouse") onLeave(); }}
     >
       <div className="relative aspect-video overflow-hidden rounded-t-2xl bg-slate-900">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={game.thumbnail} alt="" className="absolute inset-0 w-full h-full object-cover" />
+        <GameImage src={game.thumbnail} alt="" sizes={`${Math.ceil(width)}px`} eager />
         {game.previewVideo && <TrailerVideo src={game.previewVideo} />}
         <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
         {game.category && (
@@ -914,13 +914,11 @@ export default function BubbleField({
                     "--rim-w": `${Math.max(2, Math.round(b.r * 0.035))}px`,
                   } as React.CSSProperties}
                 >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
+                  <GameImage
                     src={b.game.thumbnail}
                     alt=""
-                    loading="lazy"
+                    sizes={`${Math.ceil(b.r * 2 * HOVER_SCALE)}px`}
                     draggable={false}
-                    className="absolute inset-0 w-full h-full object-cover"
                   />
                   <span className="bubble-shine" />
                   {b.r > 38 && <span className="bubble-title">{b.game.title}</span>}
@@ -998,12 +996,12 @@ export default function BubbleField({
           aria-label="Mazaa Games home"
         >
           <Image
-            src="/brand/mazaa-games-logo.gif"
+            src="/brand/mazaa-games-logo.webp"
             alt="Mazaa Games"
-            width={800}
-            height={800}
+            width={320}
+            height={320}
             unoptimized
-            preload
+            loading="eager"
             style={{ width: "calc(var(--cr) * 0.68)", height: "auto" }}
           />
         </Link>

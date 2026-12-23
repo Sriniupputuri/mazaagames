@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { DEVELOPER_URL, ADMIN_URL } from "@mazaa/shared/lib/urls";
 import Link from "next/link";
-import Image from "next/image";
+import GameImage from "@/components/GameImage";
 import { Icon } from "@iconify/react";
 import AvatarPicker, { AvatarButton } from "@mazaa/shared/components/AvatarPicker";
 import { useAuth } from "@mazaa/shared/contexts/AuthContext";
@@ -138,7 +138,7 @@ export default function ProfilePanel({ onClose }: { onClose: () => void }) {
               {rows.map(({ game, note }) => (
                 <Link key={game._id ?? game.slug} href={`/games/${game.slug}`} className="dial-popup-card flex items-center gap-3 p-2 transition-transform hover:-translate-y-0.5">
                   <div className="relative w-14 h-8 rounded-md overflow-hidden shrink-0">
-                    <Image src={game.thumbnail} alt="" fill className="object-cover" unoptimized />
+                    <GameImage src={game.thumbnail} alt="" sizes="4rem" />
                   </div>
                   <p className="flex-1 min-w-0 text-sm font-bold truncate" style={{ color: "#160042" }}>{game.title}</p>
                   {note && <p className="text-[11px] font-bold shrink-0" style={{ color: "#e65100" }}>{note}</p>}
