@@ -104,26 +104,27 @@
    Declared after .panel-card so cards inside the portal pick up these values. */
 .dev-studio,
 .dev-studio .panel-card {
-  --p-bg: #0b0418;
+  --p-bg: transparent;                       /* the site's faceted background shows */
   --p-text: #f7f3ff;
   --p-text-2: rgba(247, 243, 255, 0.8);
-  --p-text-3: rgba(247, 243, 255, 0.6);
-  --p-text-4: rgba(247, 243, 255, 0.42);
-  --p-faint: #9b93b8;
-  --p-card: #140b26;
-  --p-card-border: rgba(255, 255, 255, 0.08);
+  --p-text-3: rgba(247, 243, 255, 0.72);
+  --p-text-4: rgba(247, 243, 255, 0.55);
+  --p-faint: #b9b1dc;
+  --p-card: rgba(74, 42, 140, 0.5);          /* tinted glass, as in the player site's top bar */
+  --p-card-border: rgba(255, 255, 255, 0.12);
   --p-card-shadow: none;
   --p-subtle: rgba(255, 255, 255, 0.04);
   --p-subtle-2: rgba(255, 255, 255, 0.09);
-  --p-field: #1b1130;
-  --p-input-border: rgba(255, 255, 255, 0.1);
+  --p-field: rgba(255, 255, 255, 0.08);
+  --p-input-border: rgba(255, 255, 255, 0.18);
   --p-input-text: #ffffff;
-  --p-modal: #140b26;
-  --p-menu: #1b1130;
+  --p-modal: #2a1259;
+  --p-menu: #2a1259;
   --dev-accent: #ff9800;
   --dev-row-hover: rgba(255, 255, 255, 0.035);
 }
 .dev-studio { background: var(--p-bg); color: var(--p-text); }
+body.dev-studio { background: #160042; }
 .dev-mono { font-family: var(--font-dev-mono), ui-monospace, SFMono-Regular, Menlo, monospace; }
 .dev-studio :focus-visible { outline: 2px solid var(--dev-accent); outline-offset: 2px; }
 
@@ -726,4 +727,14 @@ body {
   color: #fff;
   border-color: #ff9800;
   background: linear-gradient(135deg,#ff9800,#ff2975);
+}
+
+/* Sign-in boxes on glass: when the browser fills in a saved email or password it paints the box light
+   blue, which hides the white icons. That colour can't be changed, so an inner shadow covers it. */
+.glass-field:autofill,
+.glass-field:autofill:hover,
+.glass-field:autofill:focus {
+  box-shadow: inset 0 0 0 100px #55399f;
+  -webkit-text-fill-color: #fff;
+  caret-color: #fff;
 }

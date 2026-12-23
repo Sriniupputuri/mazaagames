@@ -148,7 +148,7 @@ export default function GamePage() {
     writeLocalRecent([{ slug, at: Date.now() }, ...readLocalRecent().filter((r) => r.slug !== slug)]);
   };
 
-  // ...and count the play for signed-in players
+  // ...and in the account's history of signed-in players (GamePlayer counts the play itself)
   useEffect(() => {
     if (game?._id && playing === game.slug && user && !playRecorded.current) {
       playRecorded.current = true;
@@ -225,7 +225,7 @@ export default function GamePage() {
                   </div>
 
                   <div>
-                    <AdSlot slot={AD_SLOT_BANNER} height={90} placeholderLabel="728 × 90" />
+                    <AdSlot gameId={game._id} slot={AD_SLOT_BANNER} height={90} placeholderLabel="728 × 90" />
                     <AdLabel />
                   </div>
 
@@ -244,7 +244,7 @@ export default function GamePage() {
                     <div className="flex-1 min-w-0"><GameInfoPanel game={game} /></div>
                     {/* Too narrow for the ad column below: its ad goes here instead */}
                     <div className="hidden lg:block 2xl:hidden shrink-0 w-[18.75rem]">
-                      <AdSlot slot={AD_SLOT_SIDE} height={250} placeholderLabel="300 × 250" />
+                      <AdSlot gameId={game._id} slot={AD_SLOT_SIDE} height={250} placeholderLabel="300 × 250" />
                       <AdLabel />
                     </div>
                   </div>
@@ -268,12 +268,12 @@ export default function GamePage() {
                   className="hidden 2xl:flex flex-col gap-4 sticky top-[5.5rem] self-start h-[calc(100dvh-6.5rem)] min-h-[34rem] shrink-0 w-[18.75rem] min-[112.5rem]:w-[21.25rem]"
                 >
                   <div>
-                    <AdSlot slot={AD_SLOT_SIDE} height={250} placeholderLabel="300 × 250" />
+                    <AdSlot gameId={game._id} slot={AD_SLOT_SIDE} height={250} placeholderLabel="300 × 250" />
                     <AdLabel />
                   </div>
                   <div className="flex-1 min-h-0 flex flex-col">
                     <div className="flex-1 min-h-0">
-                      <AdSlot slot={AD_SLOT_SIDE} height="100%" placeholderLabel="Fills the rest" />
+                      <AdSlot gameId={game._id} slot={AD_SLOT_SIDE} height="100%" placeholderLabel="Fills the rest" />
                     </div>
                     <AdLabel />
                   </div>

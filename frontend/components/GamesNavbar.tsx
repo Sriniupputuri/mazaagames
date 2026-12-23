@@ -7,6 +7,7 @@ import { Icon } from "@iconify/react";
 import { openSignIn } from "./AuthModal";
 import SearchPanel from "./SearchPanel";
 import type { CategoryFilter, CategoryItem } from "./CategorySection";
+import Avatar from "@mazaa/shared/components/Avatar";
 import { useAuth } from "@mazaa/shared/contexts/AuthContext";
 import type { Game } from "@mazaa/shared/types";
 
@@ -265,9 +266,13 @@ export default function GamesNavbar({ query, onSearch, games, genres, onGenre, o
           aria-label="Your profile"
           className={`shrink-0 w-10 h-10 lg:w-14 lg:h-14 flex items-center justify-center rounded-full ${GLASS} focus-visible:outline-2`}
         >
-          <span className="w-8 h-8 lg:w-12 lg:h-12 flex items-center justify-center rounded-full bg-[#cfe3dc] text-[#160042] text-lg font-black">
-            {user.username.charAt(0).toUpperCase()}
-          </span>
+          {user.avatar ? (
+            <Avatar id={user.avatar} name={user.username} className="w-8 h-8 lg:w-12 lg:h-12 text-lg" />
+          ) : (
+            <span className="w-8 h-8 lg:w-12 lg:h-12 flex items-center justify-center rounded-full bg-[#cfe3dc] text-[#160042] text-lg font-black">
+              {user.username.charAt(0).toUpperCase()}
+            </span>
+          )}
         </Link>
       ) : authLoading ? (
         // Not known yet: an empty circle, so signed-in players don't see "Sign in" flash by

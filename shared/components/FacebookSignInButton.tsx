@@ -25,13 +25,15 @@ const SCRIPT_SRC = "https://connect.facebook.net/en_US/sdk.js";
 
 interface Props {
   onToken: (accessToken: string) => void;
+  /** Called with a message to show when the Facebook window can't be opened. */
+  onError: (message: string) => void;
   className?: string;
   style?: React.CSSProperties;
   children: React.ReactNode;
 }
 
 /** A fully custom, fully clickable button that opens Facebook's real login popup. */
-export default function FacebookSignInButton({ onToken, className, style, children }: Props) {
+export default function FacebookSignInButton({ onToken, onError, className, style, children }: Props) {
   const appId = process.env.NEXT_PUBLIC_FACEBOOK_APP_ID;
 
   useEffect(() => {
@@ -64,10 +66,16 @@ export default function FacebookSignInButton({ onToken, className, style, childr
   if (!appId) return null;
 
   const handleClick = () => {
-    console.log("Facebook login button clicked");
-    console.log("window.FB", window.FB);
-    window.FB?.login((response) => {
-      console.log("Facebook login response:", response);
+    // Facebook refuses to sign in from http pages, which includes http://localhost
+    if (window.location.protocol !== "https:") {
+      onError("Facebook sign-in only works on the live https site. Please use another way to sign in here.");
+      return;
+    }
+    if (!window.FB) {
+      onError("Facebook sign-in couldn't load. Check your connection or ad blocker and try again.");
+      return;
+    }
+    window.FB.login((response) => {
       if (response.authResponse?.accessToken) onToken(response.authResponse.accessToken);
     }, { scope: "email" });
   };

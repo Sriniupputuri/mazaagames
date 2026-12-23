@@ -1,1 +1,29 @@
 @import "@mazaa/shared/styles/globals.css";
+
+/* Thin, quiet scrollbars, as on the player site */
+html::-webkit-scrollbar, body::-webkit-scrollbar { width: 3px; }
+html::-webkit-scrollbar-track, body::-webkit-scrollbar-track { background: #421b66; }
+html::-webkit-scrollbar-thumb, body::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.3); }
+html::-webkit-scrollbar-thumb:hover, body::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.55); }
+
+/* Section menus that swipe sideways on phones: no scrollbar, the ends fade out instead */
+@media (width < 64rem) {
+  .swipe-menu {
+    scrollbar-width: none;
+    mask-image: linear-gradient(to right, transparent, #000 1rem, #000 calc(100% - 2.5rem), transparent);
+  }
+  .swipe-menu::-webkit-scrollbar { display: none; }
+}
+
+/* ─── Landing page (components/landing) ─── */
+.landing { --dev-accent: #160042; } /* focus rings: orange can't be seen on orange */
+.landing-float { animation: landing-float 8s ease-in-out infinite; }
+@keyframes landing-float {
+  0%, 100% { transform: translateY(-0.9rem) rotate(-7deg); }
+  50%      { transform: translateY(0.9rem) rotate(7deg); }
+}
+body:has(.landing) { background: #ffb52e; } /* seen when a phone scrolls past the edge */
+/* A section whose slanted top edge overlaps the one above */
+.landing-slope { clip-path: polygon(0 0, 100% 3.5rem, 100% 100%, 0 100%); margin-top: -3.5rem; }
+.landing-slope:nth-of-type(odd) { clip-path: polygon(0 3.5rem, 100% 0, 100% 100%, 0 100%); }
+@media (prefers-reduced-motion: reduce) { .landing-float { animation: none; } }

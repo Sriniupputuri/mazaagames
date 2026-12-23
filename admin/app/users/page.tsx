@@ -61,13 +61,13 @@ export default function AdminUsersPage() {
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between flex-wrap gap-3">
-        <h1 className="text-2xl font-extrabold" style={{ color: "var(--p-text)" }}>Users</h1>
+        <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight">Users</h1>
         <input
           type="text"
           placeholder="Search by username or email..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="px-4 py-2.5 rounded-xl text-sm outline-none w-full sm:w-64"
+          className="h-11 px-5 rounded-full text-sm outline-none w-full sm:w-64"
           style={{ background: "var(--p-field)", border: "1px solid var(--p-input-border)", color: "var(--p-input-text)" }}
         />
       </div>

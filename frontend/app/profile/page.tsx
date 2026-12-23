@@ -6,6 +6,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { Icon } from "@iconify/react";
+import AvatarPicker, { AvatarButton } from "@mazaa/shared/components/AvatarPicker";
 import Footer from "@/components/Footer";
 import GameGrid from "@/components/GameGrid";
 import { useAuth } from "@mazaa/shared/contexts/AuthContext";
@@ -30,6 +31,7 @@ function StatPill({ icon, value, label }: { icon: string; value: number; label: 
 export default function ProfilePage() {
   const { user, loading: authLoading, logout } = useAuth();
   const router = useRouter();
+  const [picking, setPicking] = useState(false);
   const [tab, setTab] = useState<"favorites" | "history">("favorites");
   const [profile, setProfile] = useState<User | null>(null);
   const [favorites, setFavorites] = useState<Game[]>([]);
@@ -72,7 +74,7 @@ export default function ProfilePage() {
           <button
             onClick={handleSignOut}
             className="text-sm font-bold transition-opacity hover:opacity-70 cursor-pointer"
-            style={{ color: "#160042" }}
+            style={{ color: "#fff" }}
           >
             Sign out
           </button>
@@ -95,12 +97,7 @@ export default function ProfilePage() {
               className="rounded-2xl p-6 flex flex-wrap items-center gap-5"
               style={{ background: "rgba(255,255,255,0.85)", border: "1px solid rgba(0,0,0,0.08)" }}
             >
-              <div
-                className="w-20 h-20 rounded-full flex items-center justify-center text-3xl font-extrabold shrink-0 text-white"
-                style={{ background: "linear-gradient(135deg,#ff9800,#ff2975)" }}
-              >
-                {user.username[0].toUpperCase()}
-              </div>
+              <AvatarButton open={picking} onClick={() => setPicking((v) => !v)} className="w-20 h-20 text-3xl" />
               <div className="min-w-0">
                 <h1 className="text-xl font-extrabold truncate" style={{ color: "#160042" }}>{user.username}</h1>
                 <p className="text-sm font-semibold truncate" style={{ color: "rgba(22,0,66,0.55)" }}>{user.email}</p>
@@ -137,6 +134,7 @@ export default function ProfilePage() {
                   Admin Panel →
                 </Link>
               )}
+              {picking && <div className="w-full text-[#160042]"><AvatarPicker onSaved={() => setPicking(false)} /></div>}
             </div>
 
             {/* Stats */}

@@ -69,7 +69,7 @@ router.get("/stats", asyncHandler(async (_req: Request, res: Response): Promise<
       { $sort: { plays: -1 } },
       { $project: { _id: 0, category: "$_id", plays: 1, games: 1 } },
     ]),
-    User.find().sort({ createdAt: -1 }).limit(5).select("username email role createdAt"),
+    User.find().sort({ createdAt: -1 }).limit(5).select("username email role avatar createdAt"),
     Submission.find({ status: { $in: ["submitted", "in_review"] } })
       .sort({ submittedAt: 1 })
       .limit(5)

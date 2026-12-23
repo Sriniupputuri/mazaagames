@@ -1,7 +1,7 @@
 "use client";
 
 import { Icon } from "@iconify/react";
-import CenteredIcon from "./CenteredIcon";
+import CenteredIcon from "@mazaa/shared/components/CenteredIcon";
 import GameCard from "./GameCard";
 import { ROW_ROOM, useRowScroll } from "./useRowScroll";
 import type { CategoryFilter, CategoryItem } from "./CategorySection";

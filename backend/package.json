@@ -11,6 +11,7 @@
     "create-admin": "ts-node src/scripts/createAdmin.ts",
     "cleanup-uploads": "ts-node src/scripts/cleanupUploads.ts",
     "migrate-to-r2": "ts-node src/scripts/migrateToR2.ts",
+    "connect-adsense": "ts-node src/scripts/connectAdsense.ts",
     "check-r2": "ts-node src/scripts/checkR2.ts",
     "rewrite-r2-urls": "ts-node src/scripts/rewriteR2Urls.ts",
     "rename-qa-pages": "ts-node src/scripts/renameQaPages.ts"

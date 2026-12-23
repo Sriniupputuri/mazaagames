@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useEffect } from "react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Icon } from "@iconify/react";
 import { useAuth } from "@mazaa/shared/contexts/AuthContext";
 import AuthCard from "@mazaa/shared/components/AuthCard";
+import PortalLogo from "@/components/PortalLogo";
 import { siteUrl } from "@mazaa/shared/lib/urls";
 
 const PERKS = [
@@ -13,6 +15,12 @@ const PERKS = [
   "Talk to moderators right in the submission",
   "Go live under your own studio name",
 ];
+
+/** Opens on "Sign Up" for /login?mode=signup, otherwise on "Log in" */
+function LoginForm() {
+  const signUp = useSearchParams().get("mode") === "signup";
+  return <AuthCard initialMode={signUp ? "register" : "login"} />;
+}
 
 export default function DeveloperLogin() {
   const { user, loading } = useAuth();
@@ -27,32 +35,27 @@ export default function DeveloperLogin() {
   }, [loading, user, router]);
 
   return (
-    <div className="dev-studio min-h-screen grid lg:grid-cols-2">
-      <div className="flex flex-col px-6 sm:px-12 py-8">
-        <a href={siteUrl("/")} className="flex items-center gap-2.5 w-fit" aria-label="Mazaa Games">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/brand/mazaa-games-logo.svg" alt="" className="w-9 h-9" />
-          <span className="leading-tight">
-            <span className="block font-extrabold">Mazaa Games</span>
-            <span className="dev-mono block text-[10px] uppercase tracking-[0.18em]" style={{ color: "var(--dev-accent)" }}>Developers</span>
-          </span>
+    <div className="dev-studio min-h-dvh grid lg:grid-cols-2">
+      <div className="flex flex-col px-6 sm:px-12 py-6 sm:py-8 [@media(max-height:44rem)]:py-3">
+        <a href={siteUrl("/")} className="w-fit" aria-label="Mazaa Games">
+          <PortalLogo className="w-36 [@media(max-height:44rem)]:w-24" />
         </a>
-        <div className="flex-1 flex items-center justify-center py-10">
+        <div className="flex-1 flex items-center justify-center py-2 [@media(max-height:44rem)]:py-2">
           {loading || user ? (
             <div className="w-10 h-10 rounded-full border-4 animate-spin" style={{ borderColor: "var(--p-subtle-2)", borderTopColor: "#ff9800" }} />
           ) : (
-            <div className="w-full max-w-md">
-              <h1 className="text-3xl font-extrabold tracking-tight text-center mb-6">Welcome, developer</h1>
-              <AuthCard />
-            </div>
+            <Suspense>
+              <LoginForm />
+            </Suspense>
           )}
         </div>
+        <Link href="/guidelines" className="w-fit mx-auto text-sm underline" style={{ color: "var(--p-text-3)" }}>Developer guidelines</Link>
       </div>
 
       <div className="hidden lg:flex p-4">
         <div
           className="flex-1 rounded-[28px] flex flex-col items-center justify-center text-center px-12"
-          style={{ background: "radial-gradient(90% 70% at 50% 0%, rgba(255,152,0,0.45), transparent 70%), linear-gradient(180deg, #2a0d5e 0%, #0b0418 100%)" }}
+          style={{ background: "radial-gradient(90% 70% at 50% 0%, rgba(255,152,0,0.45), transparent 70%), rgba(110,70,190,0.35)", border: "1px solid rgba(255,255,255,0.15)" }}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/brand/mazaa-games-logo.gif" alt="" className="w-40 h-40 object-contain drop-shadow-[0_12px_30px_rgba(0,0,0,0.45)]" />

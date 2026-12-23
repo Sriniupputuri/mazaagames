@@ -2,13 +2,19 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { Icon } from "@iconify/react";
+import CoverWall from "@/components/CoverWall";
 import { useAuth } from "@mazaa/shared/contexts/AuthContext";
+
+const FIELD = "glass-field w-full h-13 pl-12 pr-12 rounded-2xl text-base text-white placeholder:text-white/60 bg-white/12 border border-white/25 outline-none transition-colors focus:border-[#ff9800] focus:bg-white/18";
+const FIELD_ICON = "absolute left-4 top-1/2 -translate-y-1/2 text-white pointer-events-none";
 
 export default function AdminLoginPage() {
   const { adminLogin } = useAuth();
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -27,73 +33,63 @@ export default function AdminLoginPage() {
   };
 
   return (
-    <div
-      className="min-h-screen flex items-center justify-center px-4"
-      style={{ background: "var(--p-bg)" }}
-    >
-      <div
-        className="w-full max-w-sm rounded-2xl p-8"
-        style={{ background: "var(--p-subtle)", border: "1px solid rgba(255,152,0,0.25)" }}
-      >
-        <div className="text-center mb-7">
-          <div
-            className="w-14 h-14 mx-auto rounded-full flex items-center justify-center"
-            style={{ background: "linear-gradient(135deg,#ff9800,#ff2975)" }}
-          >
-            <svg className="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-                d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-            </svg>
+    <main className="relative isolate min-h-dvh overflow-hidden flex items-center justify-center px-4 py-6 text-white">
+      <CoverWall />
+
+      <div className="relative w-full max-w-md rounded-[2rem] px-6 sm:px-10 py-8 sm:py-10 bg-[rgba(62,30,130,0.62)] backdrop-blur-2xl backdrop-saturate-150 border border-white/25 shadow-[0_30px_80px_rgba(10,0,35,0.55),inset_0_1px_0_rgba(255,255,255,0.35)]">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/brand/mazaa-games-full-logo.gif" alt="Mazaa Games" width={1500} height={500} draggable={false} className="w-60 h-auto mx-auto select-none" />
+        <h1 className="mt-4 text-center text-2xl font-extrabold tracking-tight">Admin sign in</h1>
+        <p className="mt-1.5 text-center text-sm font-semibold text-white/75">Games, developers and earnings in one place</p>
+
+        <form onSubmit={handleSubmit} className="mt-7 space-y-3.5">
+          <div className="relative">
+            <Icon icon="lucide:mail" width={19} className={FIELD_ICON} aria-hidden />
+            <input
+              type="email"
+              aria-label="Email"
+              placeholder="Email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+              autoComplete="username"
+              className={FIELD}
+            />
           </div>
-          <h1 className="text-xl font-extrabold mt-3" style={{ color: "var(--p-text)" }}>
-            Admin Login
-          </h1>
-          <p className="text-sm font-semibold mt-1" style={{ color: "var(--p-text-3)" }}>
-            Restricted access — admin accounts only
-          </p>
-        </div>
+          <div className="relative">
+            <Icon icon="lucide:lock" width={19} className={FIELD_ICON} aria-hidden />
+            <input
+              type={showPassword ? "text" : "password"}
+              aria-label="Password"
+              placeholder="Password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+              autoComplete="current-password"
+              className={FIELD}
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((v) => !v)}
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              className="absolute right-2 top-1/2 -translate-y-1/2 w-10 h-10 flex items-center justify-center rounded-full text-white cursor-pointer"
+            >
+              <Icon icon={showPassword ? "lucide:eye-off" : "lucide:eye"} width={19} aria-hidden />
+            </button>
+          </div>
 
-        <form onSubmit={handleSubmit} className="space-y-3">
-          <input
-            type="email"
-            placeholder="Email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-            autoComplete="username"
-            className="w-full px-4 py-3 rounded-xl text-sm outline-none"
-            style={{ background: "var(--p-field)", border: "1px solid var(--p-input-border)", color: "var(--p-input-text)" }}
-          />
-          <input
-            type="password"
-            placeholder="Password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-            autoComplete="current-password"
-            className="w-full px-4 py-3 rounded-xl text-sm outline-none"
-            style={{ background: "var(--p-field)", border: "1px solid var(--p-input-border)", color: "var(--p-input-text)" }}
-          />
-
-          {error && (
-            <p className="text-sm text-center" style={{ color: "var(--p-red)" }}>
-              {error}
-            </p>
-          )}
+          {error && <p role="alert" className="text-sm text-center font-bold text-[#ffb0b0]">{error}</p>}
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3 rounded-xl font-semibold text-sm text-white transition-all mt-2 cursor-pointer disabled:cursor-not-allowed"
-            style={{
-              background: loading ? "#3d1a8a" : "linear-gradient(135deg,#ff9800,#ff2975)",
-              opacity: loading ? 0.7 : 1,
-            }}
+            className="group w-full h-13 !mt-6 rounded-full text-base font-extrabold inline-flex items-center justify-center gap-2 bg-[#ff9800] text-[#160042] cursor-pointer transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {loading ? "Signing in..." : "Sign in"}
+            {loading ? "Signing in…" : "Sign in"}
+            {!loading && <Icon icon="lucide:arrow-right" width={19} className="transition-transform group-hover:translate-x-1" aria-hidden />}
           </button>
         </form>
       </div>
-    </div>
+    </main>
   );
 }

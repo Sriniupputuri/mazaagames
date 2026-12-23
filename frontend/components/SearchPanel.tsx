@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { Icon } from "@iconify/react";
-import CenteredIcon from "./CenteredIcon";
+import CenteredIcon from "@mazaa/shared/components/CenteredIcon";
 import { genresWithGames, matches } from "./GenreRows";
 import type { CategoryFilter, CategoryItem } from "./CategorySection";
 import type { Game } from "@mazaa/shared/types";

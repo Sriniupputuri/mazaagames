@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import FacetBackground from "@mazaa/shared/components/FacetBackground";
 import { Icon } from "@iconify/react";
 import { api } from "@mazaa/shared/lib/api";
 import ThemedSelect from "@mazaa/shared/components/ThemedSelect";
@@ -94,17 +95,19 @@ export default function AdminCategoryForm({ isOpen, onClose, onSaved, editing }:
   const modal = (
     <div
       className="fixed inset-0 z-[100] flex items-center justify-center p-4 overflow-y-auto"
-      style={{ background: "rgba(0,0,0,0.7)" }}
+      style={{ background: "rgba(11,0,33,0.45)" }}
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
       <div
-        className="panel-card w-full max-w-lg rounded-2xl relative flex flex-col"
+        className="panel-card w-full max-w-lg rounded-3xl relative isolate overflow-hidden flex flex-col"
         style={{
-          background: "var(--p-modal)",
-          border: "1px solid rgba(255,152,0,0.3)",
+          background: "#160042",
+          border: "1px solid rgba(255,255,255,0.25)",
+          boxShadow: "0 24px 70px rgba(10,0,35,0.6), inset 0 1px 0 rgba(255,255,255,0.3)",
           maxHeight: "min(600px, 85vh)",
         }}
       >
+        <div className="absolute inset-0 -z-10" aria-hidden><FacetBackground night /></div>
         <div className="flex items-center justify-between px-6 pt-6 pb-4 shrink-0">
           <h2 className="text-lg font-extrabold" style={{ color: "var(--p-text)" }}>
             {editing ? "Edit Category" : "Add Category"}
@@ -213,9 +216,10 @@ export default function AdminCategoryForm({ isOpen, onClose, onSaved, editing }:
           <button
             type="submit"
             disabled={saving}
-            className="w-full py-3 rounded-xl font-semibold text-sm text-white transition-all mt-2 cursor-pointer disabled:cursor-not-allowed"
+            className="w-full h-12 rounded-full font-extrabold text-sm transition hover:brightness-110 mt-2 cursor-pointer disabled:cursor-not-allowed"
             style={{
-              background: saving ? "#3d1a8a" : "linear-gradient(135deg,#ff9800,#ff2975)",
+              background: "#ff9800",
+              color: "#160042",
               opacity: saving ? 0.7 : 1,
             }}
           >

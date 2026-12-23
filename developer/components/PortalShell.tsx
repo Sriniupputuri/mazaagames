@@ -9,50 +9,56 @@ import { useAuth } from "@mazaa/shared/contexts/AuthContext";
 import { api } from "@mazaa/shared/lib/api";
 import { Btn, Spinner, inputCls, inputStyle } from "@mazaa/shared/components/dev/ui";
 import { siteUrl } from "@mazaa/shared/lib/urls";
+import Landing from "@/components/landing/Landing";
+import AnimatedBackground from "@mazaa/shared/components/AnimatedBackground";
+import Avatar from "@mazaa/shared/components/Avatar";
+import { forgetInvite, invite, rememberInvite } from "./invite";
+import IconDialog from "@mazaa/shared/components/IconDialog";
+import PortalLogo from "./PortalLogo";
 
 const mono = JetBrains_Mono({ subsets: ["latin"], weight: ["400", "500", "700"], variable: "--font-dev-mono" });
 
 const NAV = [
   { href: "/", label: "My Games", match: (p: string) => p === "/" || p.startsWith("/submissions") },
-  { href: siteUrl("/developers"), label: "Guidelines", match: () => false },
+  { href: "/earnings", label: "Earnings", match: (p: string) => p.startsWith("/earnings") },
+  { href: "/refer", label: "Refer & Earn", match: (p: string) => p.startsWith("/refer") },
+  { href: "/guidelines", label: "Guidelines", match: (p: string) => p.startsWith("/guidelines") },
 ];
 
 export default function PortalShell({ children }: { children: React.ReactNode }) {
   const { user, loading, refreshUser } = useAuth();
   const pathname = usePathname();
 
+  // Opened from another developer's invite link
+  useEffect(rememberInvite, []);
+
   // The sign-in page and the OAuth popup callback have their own full-screen layout
-  if (pathname === "/login" || pathname.startsWith("/auth/")) return <div className={mono.variable}>{children}</div>;
+  if (pathname === "/login" || pathname.startsWith("/auth/")) return <div className={mono.variable}><AnimatedBackground />{children}</div>;
 
   const shell = (content: React.ReactNode) => (
-    <div className={`dev-studio min-h-screen ${mono.variable}`}>
+    <div className={`dev-studio min-h-screen has-[[data-wide]]:[--shell:100rem] ${mono.variable}`}>
+      {/* The player site's own background */}
+      <AnimatedBackground />
       <header
         className="sticky top-0 z-30 backdrop-blur-xl"
-        style={{ background: "rgba(11,4,24,0.85)", borderBottom: "1px solid var(--p-card-border)" }}
+        style={{ background: "rgba(42,18,89,0.72)", borderBottom: "1px solid var(--p-card-border)" }}
       >
-        <div className="max-w-6xl mx-auto h-16 px-4 sm:px-8 flex items-center gap-4">
+        <div className="max-w-[var(--shell,72rem)] mx-auto h-16 px-4 sm:px-8 flex items-center gap-4">
           <Link href="/" className="flex items-center gap-2.5 shrink-0" aria-label="Mazaa Games developer portal">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/brand/mazaa-games-logo.svg" alt="" className="w-8 h-8" />
-            <span className="leading-tight">
-              <span className="block font-extrabold text-[15px]">Mazaa Games</span>
-              <span className="dev-mono block text-[10px] uppercase tracking-[0.18em]" style={{ color: "var(--dev-accent)" }}>
-                Developers
-              </span>
-            </span>
+            <PortalLogo className="w-32" />
           </Link>
 
-          <nav className="dev-mono hidden md:flex items-center gap-1 mx-auto text-[13px]">
+          <nav className="dev-mono hidden lg:flex items-center gap-1 mx-auto text-[13px]">
             {NAV.map((n) => {
               const active = n.match(pathname);
               return (
                 <Link
                   key={n.href}
                   href={n.href}
-                  className="px-4 py-2 rounded-full transition-colors"
+                  className="px-3 lg:px-4 py-2 whitespace-nowrap rounded-full transition-colors"
                   style={
                     active
-                      ? { background: "var(--p-text)", color: "#0b0418", fontWeight: 700 }
+                      ? { background: "var(--p-text)", color: "#160042", fontWeight: 700 }
                       : { color: "var(--p-text-3)" }
                   }
                 >
@@ -60,37 +66,33 @@ export default function PortalShell({ children }: { children: React.ReactNode })
                 </Link>
               );
             })}
-            <Link href={siteUrl("/")} className="px-4 py-2 rounded-full inline-flex items-center gap-1.5" style={{ color: "var(--p-text-3)" }}>
+            <Link href={siteUrl("/")} className="px-3 lg:px-4 py-2 whitespace-nowrap rounded-full inline-flex items-center gap-1.5" style={{ color: "var(--p-text-3)" }}>
               Mazaa site <Icon icon="lucide:arrow-up-right" width={14} />
             </Link>
           </nav>
 
-          <div className="ml-auto md:ml-0">{user && <AccountMenu />}</div>
+          <div className="ml-auto lg:ml-0">
+            {user ? <AccountMenu /> : !loading && (
+              <Link href={`/login?next=${encodeURIComponent(pathname)}`} className="inline-flex items-center h-10 px-5 rounded-full text-sm font-bold"
+                style={{ background: "var(--dev-accent)", color: "#1a0a00" }}>
+                Sign in
+              </Link>
+            )}
+          </div>
         </div>
       </header>
-      <main className="max-w-6xl mx-auto px-4 sm:px-8 py-8 sm:py-12">{content}</main>
+      <main className="max-w-[var(--shell,72rem)] mx-auto px-4 sm:px-8 py-8 sm:py-12">{content}</main>
     </div>
   );
 
+  // The guidelines can be read without an account
+  if (pathname.startsWith("/guidelines")) return shell(children);
+
   if (loading) return shell(<Spinner />);
 
-  if (!user) {
-    return shell(
-      <div className="max-w-md mx-auto text-center space-y-5 py-16">
-        <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight">Publish your game on Mazaa Games</h1>
-        <p className="dev-mono text-sm leading-relaxed" style={{ color: "var(--p-text-3)" }}>
-          Sign in or create a free account to open the developer portal.
-        </p>
-        <Link
-          href={`/login?next=${encodeURIComponent(pathname)}`}
-          className="inline-flex items-center gap-2 px-7 py-3 rounded-full text-sm font-bold"
-          style={{ background: "var(--dev-accent)", color: "#1a0a00" }}
-        >
-          Sign in <Icon icon="lucide:arrow-right" width={16} />
-        </Link>
-      </div>
-    );
-  }
+  // Visitors without an account get the landing page, whichever page they opened.
+  // After signing in they continue to that page.
+  if (!user) return <Landing next={pathname} />;
 
   if (user.role === "user") return shell(<BecomeDeveloper onDone={refreshUser} />);
 
@@ -100,6 +102,7 @@ export default function PortalShell({ children }: { children: React.ReactNode })
 function AccountMenu() {
   const { user, logout } = useAuth();
   const [open, setOpen] = useState(false);
+  const [picking, setPicking] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -118,17 +121,17 @@ function AccountMenu() {
     <div ref={ref} className="relative">
       <button
         onClick={() => setOpen((o) => !o)}
-        className="flex items-center gap-3 h-11 pl-3 pr-1 rounded-full cursor-pointer transition-colors hover:bg-white/5"
+        className="flex items-center gap-3 h-11 pl-3 pr-1 rounded-full cursor-pointer transition-colors hover:bg-[var(--p-subtle)]"
         aria-haspopup="menu"
         aria-expanded={open}
       >
         <span className="hidden sm:block text-sm font-semibold max-w-40 truncate" style={{ color: "var(--p-text-2)" }}>{name}</span>
-        <span
+        {user.avatar ? <Avatar id={user.avatar} name={name} className="w-9 h-9" /> : <span
           className="w-9 h-9 rounded-full flex items-center justify-center text-sm font-extrabold uppercase"
           style={{ background: "rgba(255,152,0,0.16)", color: "var(--dev-accent)", border: "1px solid rgba(255,152,0,0.35)" }}
         >
           {name.charAt(0)}
-        </span>
+        </span>}
       </button>
       {open && (
         <div
@@ -143,16 +146,21 @@ function AccountMenu() {
           <div className="h-px my-1" style={{ background: "var(--p-card-border)" }} />
           {[...NAV, { href: siteUrl("/"), label: "Mazaa site" }].map((n) => (
             <Link key={n.href} href={n.href} onClick={() => setOpen(false)} role="menuitem"
-              className="md:hidden block px-3 py-2.5 rounded-xl text-sm hover:bg-white/5" style={{ color: "var(--p-text-2)" }}>
+              className="lg:hidden block px-3 py-2.5 rounded-xl text-sm hover:bg-[var(--p-subtle)]" style={{ color: "var(--p-text-2)" }}>
               {n.label}
             </Link>
           ))}
+          <button onClick={() => { setOpen(false); setPicking(true); }} role="menuitem"
+            className="w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm cursor-pointer hover:bg-[var(--p-subtle)]" style={{ color: "var(--p-text-2)" }}>
+            <Icon icon="lucide:smile" width={16} /> Change profile icon
+          </button>
           <button onClick={logout} role="menuitem"
-            className="w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm cursor-pointer hover:bg-white/5" style={{ color: "var(--p-red)" }}>
+            className="w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm cursor-pointer hover:bg-[var(--p-subtle)]" style={{ color: "var(--p-red)" }}>
             <Icon icon="lucide:log-out" width={16} /> Sign out
           </button>
         </div>
       )}
+      {picking && <IconDialog onClose={() => setPicking(false)} />}
     </div>
   );
 }
@@ -163,12 +171,19 @@ function BecomeDeveloper({ onDone }: { onDone: () => Promise<void> }) {
   const [agree, setAgree] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [invitedBy, setInvitedBy] = useState("");
+
+  useEffect(() => {
+    const code = invite();
+    if (code) api.invitedBy(code).then((r) => setInvitedBy(r.name)).catch(() => {});
+  }, []);
 
   const submit = async () => {
     setBusy(true);
     setError("");
     try {
-      await api.becomeDeveloper(studio);
+      await api.becomeDeveloper(studio, invite());
+      forgetInvite();
       await onDone();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong");
@@ -196,6 +211,7 @@ function BecomeDeveloper({ onDone }: { onDone: () => Promise<void> }) {
         <div>
           <h2 className="text-2xl font-extrabold">Become a developer</h2>
           <p className="text-sm mt-1" style={{ color: "var(--p-text-3)" }}>Takes a few seconds. You can change your studio name later.</p>
+          {invitedBy && <p className="text-sm mt-2 font-semibold" style={{ color: "var(--dev-accent)" }}>Invited by {invitedBy}</p>}
         </div>
         <div>
           <label htmlFor="studio" className="block text-sm font-semibold mb-2">Studio / publisher name</label>
@@ -207,7 +223,7 @@ function BecomeDeveloper({ onDone }: { onDone: () => Promise<void> }) {
           <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="w-4 h-4 mt-0.5 accent-orange-500" />
           <span>
             I will only upload games I own or have the right to distribute, and I agree to the{" "}
-            <Link href={siteUrl("/developers")} target="_blank" rel="noopener noreferrer" className="underline" style={{ color: "var(--dev-accent)" }}>developer guidelines</Link>.
+            <Link href="/guidelines" target="_blank" rel="noopener noreferrer" className="underline" style={{ color: "var(--dev-accent)" }}>developer guidelines</Link>.
           </span>
         </label>
         {error && <p className="text-sm" style={{ color: "var(--p-red)" }}>{error}</p>}

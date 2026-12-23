@@ -1,6 +1,6 @@
 import { Router, Request, Response } from "express";
 import mongoose from "mongoose";
-import User from "../models/User";
+import User, { AVATARS } from "../models/User";
 import Game from "../models/Game";
 import { protect } from "../middleware/auth";
 import { asyncHandler } from "../middleware/asyncHandler";
@@ -13,6 +13,14 @@ router.get("/profile", protect, asyncHandler(async (req: Request, res: Response)
     .populate("favorites")
     .populate("playHistory.game");
   res.json(user);
+}));
+
+// PATCH /api/users/avatar { avatar } — profile icon; null goes back to the first letter
+router.patch("/avatar", protect, asyncHandler(async (req: Request, res: Response): Promise<void> => {
+  const { avatar } = req.body as { avatar?: unknown };
+  if (avatar !== null && !AVATARS.includes(avatar as string)) { res.status(400).json({ message: "Choose one of the icons" }); return; }
+  await User.updateOne({ _id: req.user!._id }, avatar === null ? { $unset: { avatar: 1 } } : { $set: { avatar } });
+  res.json({ avatar });
 }));
 
 // GET /api/users/favorites
@@ -39,7 +47,7 @@ router.delete("/favorites/:gameId", protect, asyncHandler(async (req: Request, r
   res.json({ message: "Removed from favorites" });
 }));
 
-// POST /api/users/history/:gameId — record a play
+// POST /api/users/history/:gameId — add a play to the account's history (POST /api/games/:id/play counts it)
 router.post("/history/:gameId", protect, asyncHandler(async (req: Request, res: Response): Promise<void> => {
   const gameId = new mongoose.Types.ObjectId(req.params.gameId);
   const user = await User.findById(req.user!._id);
@@ -53,9 +61,6 @@ router.post("/history/:gameId", protect, asyncHandler(async (req: Request, res: 
     user.playHistory.push({ game: gameId, playedAt: new Date(), count: 1 });
   }
   await user.save();
-
-  // Increment game's global play counter
-  await Game.findByIdAndUpdate(gameId, { $inc: { plays: 1 } });
 
   res.json({ message: "Play recorded" });
 }));

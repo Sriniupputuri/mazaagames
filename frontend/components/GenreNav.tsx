@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import CenteredIcon from "@/components/CenteredIcon";
+import CenteredIcon from "@mazaa/shared/components/CenteredIcon";
 import SidebarExtras from "@/components/SidebarExtras";
 import type { CategoryFilter, CategoryItem } from "@/components/CategorySection";
 

@@ -7,8 +7,10 @@ import { useRouter } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Icon } from "@iconify/react";
 import { api } from "@mazaa/shared/lib/api";
-import { Submission, SubmissionStatus } from "@mazaa/shared/types";
+import { GamesSummary, Submission, SubmissionStatus } from "@mazaa/shared/types";
 import { useAuth } from "@mazaa/shared/contexts/AuthContext";
+import { formatMoney } from "@mazaa/shared/data/earnings";
+import Sparkline from "@/components/stats/Sparkline";
 import { STATUS_META } from "@mazaa/shared/components/dev/ui";
 
 const STEPS = [
@@ -31,7 +33,9 @@ const FILTERS: { id: Filter; label: string; has: (s: SubmissionStatus) => boolea
 
 type Sort = "updated" | "title" | "plays";
 
-const plays = (s: Submission) => (typeof s.game === "object" ? s.game.plays ?? 0 : 0);
+// null: the game was live, but an admin has deleted it
+const liveGame = (s: Submission) => (s.game && typeof s.game === "object" ? s.game : null);
+const plays = (s: Submission) => liveGame(s)?.plays ?? 0;
 
 function timeAgo(d: string) {
   const sec = Math.max(0, (Date.now() - new Date(d).getTime()) / 1000);
@@ -48,6 +52,7 @@ export default function DeveloperDashboard() {
   const { user } = useAuth();
   const reduce = useReducedMotion();
   const [subs, setSubs] = useState<Submission[] | null>(null);
+  const [summary, setSummary] = useState<GamesSummary>({});
   const [loadError, setLoadError] = useState("");
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
@@ -56,6 +61,8 @@ export default function DeveloperDashboard() {
 
   useEffect(() => {
     api.mySubmissions().then(setSubs).catch((e) => setLoadError(e.message));
+    // The graphs and earnings are extra: without them the list still works
+    api.myGamesSummary().then(setSummary).catch(() => {});
   }, []);
 
   const counts = useMemo(() => {
@@ -181,15 +188,16 @@ export default function DeveloperDashboard() {
 
           {/* Table */}
           <div>
-            <div className="dev-mono hidden md:grid grid-cols-[1fr_150px_100px_170px_44px] gap-4 items-center px-4 pb-3 text-[11px] uppercase tracking-wider"
+            <div className="dev-mono hidden md:grid grid-cols-[1fr_60px_80px_130px_44px] lg:grid-cols-[1fr_140px_150px_80px_170px_44px] gap-4 items-center px-4 pb-3 text-[11px] uppercase tracking-wider"
               style={{ color: "var(--p-faint)", borderBottom: "1px solid var(--p-card-border)" }}>
               <span className="flex items-center gap-1.5">
                 Game ·
                 <SortBtn active={sort === "title"} onClick={() => setSort("title")}>Title</SortBtn>
                 <SortBtn active={sort === "updated"} onClick={() => setSort("updated")}>Updated</SortBtn>
               </span>
-              <span>Checks</span>
+              <span className="hidden lg:block">Checks</span>
               <SortBtn active={sort === "plays"} onClick={() => setSort("plays")} className="justify-self-end">Plays</SortBtn>
+              <span className="text-right">Earned</span>
               <span>Status</span>
               <span />
             </div>
@@ -220,7 +228,7 @@ export default function DeveloperDashboard() {
                     exit={{ opacity: 0 }}
                     transition={{ type: "spring", stiffness: 420, damping: 36, delay: reduce ? 0 : Math.min(i, 8) * 0.03 }}
                   >
-                    <GameRow s={s} />
+                    <GameRow s={s} summary={summary[liveGame(s)?._id ?? ""]} />
                   </motion.div>
                 ))}
               </AnimatePresence>
@@ -261,13 +269,13 @@ function CheckPill({ label, status }: { label: string; status?: "pass" | "warn" 
   );
 }
 
-function GameRow({ s }: { s: Submission }) {
+function GameRow({ s, summary }: { s: Submission; summary?: GamesSummary[string] }) {
   const meta = STATUS_META[s.status];
-  const live = typeof s.game === "object";
+  const live = !!liveGame(s);
   return (
     <Link
       href={`/submissions/${s._id}`}
-      className="group grid grid-cols-[auto_1fr_auto] md:grid-cols-[1fr_150px_100px_170px_44px] gap-x-4 gap-y-2 items-center px-4 py-4 transition-colors hover:bg-[var(--dev-row-hover)]"
+      className="group grid grid-cols-[auto_1fr_auto] md:grid-cols-[1fr_60px_80px_130px_44px] lg:grid-cols-[1fr_140px_150px_80px_170px_44px] gap-x-4 gap-y-2 items-center px-4 py-4 transition-colors hover:bg-[var(--dev-row-hover)]"
       style={{ borderBottom: "1px solid var(--p-card-border)" }}
     >
       <div className="contents md:flex md:items-center md:gap-4 md:min-w-0">
@@ -283,16 +291,26 @@ function GameRow({ s }: { s: Submission }) {
         <div className="min-w-0">
           <p className="font-bold text-[15px] truncate">{s.title}</p>
           <p className="dev-mono text-[12px] mt-0.5" style={{ color: "var(--p-text-4)" }}>Updated {timeAgo(s.updatedAt)}</p>
+          {live && (
+            <p className="md:hidden dev-mono text-[12px] mt-0.5" style={{ color: "var(--p-text-3)" }}>
+              {plays(s).toLocaleString()} plays{summary && ` · ${formatMoney(summary.earnedCents)}`}
+            </p>
+          )}
         </div>
       </div>
 
-      <div className="hidden md:flex gap-1.5">
+      <div className="hidden lg:flex gap-1.5">
         <CheckPill label="Build" status={s.build?.checkStatus} />
         <CheckPill label="Test" status={s.qa?.status} />
       </div>
 
-      <p className="hidden md:block text-right font-bold tabular-nums">
+      <div className="hidden md:flex items-center justify-end gap-3 font-bold tabular-nums">
         {live ? plays(s).toLocaleString() : <span style={{ color: "var(--p-text-4)" }}>—</span>}
+        {summary && <span className="hidden lg:block" title="Plays per day, last 30 days"><Sparkline values={summary.plays} /></span>}
+      </div>
+
+      <p className="hidden md:block text-right font-bold tabular-nums">
+        {summary ? formatMoney(summary.earnedCents) : <span style={{ color: "var(--p-text-4)" }}>—</span>}
       </p>
 
       <span className="dev-mono justify-self-end md:justify-self-start inline-flex items-center gap-1.5 text-[12px] px-2.5 py-1 rounded-md whitespace-nowrap"

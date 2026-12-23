@@ -273,6 +273,8 @@ Base: `NEXT_PUBLIC_API_URL` (e.g. `http://localhost:5000`). 🔒 = needs a login
 - `GET /me` 🔒
 
 **`/api/games`**
+- `POST /:id/play` (public): counts a play in `Game.plays` and in today's `GameDay` row, returns a play id. `POST /plays/:play/time/:seconds` (public, sent as a beacon by `frontend/components/usePlayTime.ts`): adds time played, never more than really passed. Running plays are in memory (`backend/src/utils/plays.ts`), so this needs a single API process
+- Developer statistics: `GET /api/developer/stats` (My Games list) and `GET /api/developer/submissions/:id/stats?days=7|30|90` (`developer/components/stats/`). Days are UTC; days before recording started are `null`
 - `GET /?category=&search=` (search matches title or tags; sorted featured first, then by plays), `GET /:slug`
 - `POST /:id/like` 🔒, `POST /:id/dislike` 🔒
 - `POST /:id/issues`: report a problem (no login; rate-limited per IP: 30 auto + 5 player reports per 10 min)
@@ -312,18 +314,24 @@ Base: `NEXT_PUBLIC_API_URL` (e.g. `http://localhost:5000`). 🔒 = needs a login
 | `/games/[slug]` | Game page: `GamePlayer` (iframe, load-failure screen, auto issue reporting), info panel, like/dislike, favourite, "Report a problem" |
 | `/login`, `/profile` | Auth and the user profile (favourites, history) |
 | `/auth/discord/callback` | Discord OAuth redirect target |
-| `/about`, `/blog`, `/careers`, `/contact`, `/privacy`, `/terms`, `/developers` | Info pages. `/developers` holds the developer guidelines. Text shared with the dial panels lives in `components/siteContent.ts` |
+| `/about`, `/blog`, `/careers`, `/contact`, `/privacy`, `/terms`, `/developers` | Info pages. `/developers` is a short overview; the full developer guidelines are at `/guidelines` in the developer portal. Text shared with the dial panels lives in `components/siteContent.ts` |
 | `/animation-demo` | **TEMPORARY, uncommitted.** Compares opening animations for the dial pop-ups. Pick one, move it into `DialPopup.tsx`, then delete this page |
 
 ### Developer portal
 - `/developer`: list of the developer's submissions and "become a developer"
+- Visitors without an account get the landing page on every page except `/guidelines` and `/login` (`developer/components/landing/`). All other portal pages use the player site's background (`AnimatedBackground`) and glass cards (`.dev-studio` in `shared/styles/globals.css`)
+- `/earnings`: balance, monthly amounts per game and payouts; `/guidelines`: rules and earnings terms (text in `developer/app/guidelines/content.ts`)
 - `/developer/submissions/[id]`: the 4-step wizard (Details → Build → Test → Submit). It uses `components/dev/QaTool.tsx` and `components/dev/ui.tsx` (shared buttons, inputs, spinner)
 
-### Admin panel (`/admin`, own layout and sidebar)
+### Admin panel (`/admin`, own top bar and sidebar)
 - `/admin` (dashboard stats), `/admin/submissions` (+ `[id]` review page with the QA tool in view-only mode), `/admin/games` (`AdminGameForm`, direct upload), `/admin/issues`, `/admin/categories` (`AdminCategoryForm`), `/admin/users`, `/admin/login`
+- **Look:** `body.dev-studio` gives the admin panel the developer portal's glass colours. `admin/components/AdminShell.tsx` is the frame: the portal's top bar (logo, account menu) and the player site's icon sidebar that opens on hover (a swipeable bar below `lg`). The login page has a moving wall of live game covers (`CoverWall.tsx`)
+- **Refer & earn** (`backend/src/utils/referrals.ts`, portal page `/refer`): `?ref=CODE` is kept in the browser (`developer/components/invite.ts`) and sent when a player becomes a developer. The inviter gets 5% of the net revenue for 12 calendar months, saved with each month (`GameEarning.referrer`, `referralCents`) and added to their balance. An admin can remove an invitation in `/earnings`
+- `/earnings`: enter what each developer game earned per month (50% goes to the developer) and record payouts (from $100). Terms: `backend/src/utils/earnings.ts` and `shared/data/earnings.ts`, keep both the same. Models: `GameEarning`, `Payout` (whole US cents)
 
 ### Shared pieces
 - `app/layout.tsx`: Nunito font, AdSense script (only if the client ID is set), `AnimatedBackground` (parallax blobs), `AuthProvider`
+- `Avatar`: profile icon, one of 12 drawn anime faces (`User.avatar`) or the first letter. Chosen on `/profile` and in the portal's account menu (`shared/components/AvatarPicker.tsx`). Ids are in `shared/data/avatars.ts` and `backend/src/models/User.ts`, keep both the same
 - `FacetBackground`: low-poly peach/orange background, plus a purple "night" variant for the bubbles page
 - `Navbar`, `Footer`, `GameCard`, `GameGrid`, `CategorySection`, `CategoryFilter`, `ConfirmDialog`, `ThemedSelect`, `AdSlot`, `ExitButton`, `AuthModal` / `AuthCard`, the social sign-in buttons
 - Brand assets: `public/brand/mazaa-games-logo.svg`, `mazaa-games-logo.gif`, `mazaa-games-full-logo.gif` (new, uncommitted)
@@ -381,6 +389,7 @@ draft ──submit──▶ submitted ──review──▶ in_review ──▶ 
   └────withdraw──────┘                     └──────▶ rejected ──edit──▶ draft
 ```
 - The queue (`/admin/submissions`) shows `submitted` and `in_review`. **Review** claims a submission and moves it to `in_review`.
+- **Review steps** (`admin/components/ReviewChecklist.tsx`; card `shared/components/dev/ReviewSteps.tsx`, rules `shared/lib/testFindings.ts`): eight questions, one at a time beside the game. Developers get the same card with the self-check in the Test tab (`developer/components/SelfCheckSteps.tsx`); confirmed points are saved in `selfCheck`, and a new build clears them except "rights". Loading, phone/tablet sizes and ads are answered by the QA tool's runs (`onProgress`) and the build checks; the others say what to do. The moderator's answer always wins, and reported problems are filled in under Request changes. Nothing is saved: a reload starts again.
 - **Approve needs proof of testing:** the admin plays the game in the QA tool for at least 8 s after it loads, or ticks "I played this build myself". The API requires `reviewerTested: "qa" | "manual"` and logs which one was used.
 - Approve (`publishSubmission`):
   - creates or updates the Game with a unique slug
@@ -457,6 +466,7 @@ Frontend: `dev`, `dev:https`, `build`, `start`, `lint`.
 
 - The script is loaded in `app/layout.tsx` only when `NEXT_PUBLIC_ADSENSE_CLIENT_ID` is set.
 - `AdSlot.tsx` renders a unit, or a placeholder box if there is no client ID. `HomeAd.tsx` places the home page unit.
+- **Income per game** (`backend/src/utils/adIncome.ts`): on game pages `AdSlot` counts ads that were really seen (`GameDay.ads`). Every 6 hours the API reads the income of the game pages' ad units from AdSense (last 35 finished days) and splits each day by ads seen (`GameDay.adMicros`, `AdIncome`). Developers see it as an estimate; it only counts after an admin saves the month in `/earnings`. Off until the `ADSENSE_` settings are in `backend/.env` (`npm run connect-adsense`)
 - `frontend/public/ads.txt` must contain the real publisher line before AdSense goes live.
 
 ---
@@ -521,7 +531,7 @@ e76891f Restructure into frontend/ + backend/ monorepo
 - Converting thumbnails to WebP (sharp) and compressing trailers (ffmpeg)
 - A separate games domain for isolation
 - Rate-limiting the login and upload endpoints
-- Developer analytics (plays, likes, play time)
+- Developer analytics: likes (plays, play time and earnings are done)
 
 **Cleanup**
 - Choose the dial pop-up animation and delete `/animation-demo`

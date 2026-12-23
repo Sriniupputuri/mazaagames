@@ -32,6 +32,9 @@ const LOG_COLORS: Record<string, string> = {
   info: "#94a3b8",
 };
 
+/** Height taken on the screen around the game: the site's top bar, and the card's title and buttons. */
+const AROUND_GAME = 232;
+
 interface Metrics {
   startedAt: number;
   loadTimeMs?: number;
@@ -53,15 +56,35 @@ const freshMetrics = (): Metrics => ({
   bridgeDetected: false, gameReadySignal: false, adCalls: [], canvasCount: 0, reporter: false,
 });
 
+/** What a test run has shown so far. */
+export interface TestProgress {
+  device: string;
+  deviceLabel: string;
+  loadTimeMs?: number;
+  jsErrors: number;
+  resourceErrors: number;
+  consoleErrors: number;
+  adCalls: number;
+  /** Playgama Bridge was found, so its ads are counted in adCalls */
+  bridge: boolean;
+  playedMs: number;
+  /** The tester clicked into the game */
+  touched: boolean;
+  /** "Simulate tab hidden" was used */
+  hiddenTried: boolean;
+}
+
 interface Props {
   submission: Submission;
   /** Persists the run; omit to make the tool view-only. */
   onSave?: (run: QaRun) => Promise<void>;
   /** Called once a run has loaded the game and played long enough to count as a test. */
   onTested?: () => void;
+  /** Called all through a run with what it has shown so far. */
+  onProgress?: (progress: TestProgress) => void;
 }
 
-export default function QaTool({ submission, onSave, onTested }: Props) {
+export default function QaTool({ submission, onSave, onTested, onProgress }: Props) {
   const build = submission.build!;
   const [deviceId, setDeviceId] = useState<(typeof DEVICES)[number]["id"]>(
     submission.supportedDevices.includes("Desktop") || submission.supportedDevices.length === 0 ? "desktop" : "phone"
@@ -73,10 +96,13 @@ export default function QaTool({ submission, onSave, onTested }: Props) {
   const [log, setLog] = useState<QaLogEntry[]>([]);
   const [elapsed, setElapsed] = useState(0);
   const [hidden, setHidden] = useState(false);
+  const [hiddenTried, setHiddenTried] = useState(false);
+  const [touched, setTouched] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveMsg, setSaveMsg] = useState("");
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(1);
 
   const src = useMemo(
@@ -88,15 +114,26 @@ export default function QaTool({ submission, onSave, onTested }: Props) {
     setLog((l) => [...l.slice(-299), { kind, message, t }]);
   }, []);
 
-  // Fit the device frame into the available width
+  // Fit the whole device frame into the space on the screen, so nothing of the game is cut off.
+  // In full screen it may also grow.
   useEffect(() => {
     const el = stageRef.current;
     if (!el) return;
-    const fit = () => setScale(Math.min(1, (el.clientWidth - 2) / device.w, 640 / device.h));
+    const fit = () => setScale(
+      document.fullscreenElement === el
+        ? Math.min(el.clientWidth / device.w, el.clientHeight / device.h)
+        : Math.min(1, (el.clientWidth - 2) / device.w, Math.max(240, window.innerHeight - AROUND_GAME) / device.h)
+    );
     fit();
     const ro = new ResizeObserver(fit);
     ro.observe(el);
-    return () => ro.disconnect();
+    window.addEventListener("resize", fit);
+    document.addEventListener("fullscreenchange", fit);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", fit);
+      document.removeEventListener("fullscreenchange", fit);
+    };
   }, [device.w, device.h]);
 
   // Elapsed timer while a run is active
@@ -105,6 +142,23 @@ export default function QaTool({ submission, onSave, onTested }: Props) {
     const id = setInterval(() => setElapsed(Date.now() - metrics.startedAt), 500);
     return () => clearInterval(id);
   }, [running, metrics.startedAt]);
+
+  // The game runs on another site, so clicks in it can't be seen; but this page then loses the focus to it
+  useEffect(() => {
+    if (!running) return;
+    const onBlur = () => { if (document.activeElement === iframeRef.current) setTouched(true); };
+    window.addEventListener("blur", onBlur);
+    return () => window.removeEventListener("blur", onBlur);
+  }, [running]);
+
+  useEffect(() => {
+    if (!running) return;
+    onProgress?.({
+      device: device.id, deviceLabel: device.label, loadTimeMs: metrics.loadTimeMs, jsErrors: metrics.jsErrors,
+      resourceErrors: metrics.resourceErrors, consoleErrors: metrics.consoleErrors, adCalls: metrics.adCalls.length, bridge: metrics.bridgeDetected,
+      playedMs: elapsed, touched, hiddenTried,
+    });
+  }, [running, onProgress, device, metrics, elapsed, touched, hiddenTried]);
 
   // Messages from the injected reporter
   useEffect(() => {
@@ -158,9 +212,12 @@ export default function QaTool({ submission, onSave, onTested }: Props) {
     setLog([{ kind: "info", message: `Started test on ${device.label} (${device.w}×${device.h})`, t: 0 }]);
     setElapsed(0);
     setHidden(false);
+    setHiddenTried(false);
+    setTouched(false);
     setSaveMsg("");
     setRunKey((k) => k + 1);
     setRunning(true);
+    cardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
   const stop = () => setRunning(false);
@@ -168,6 +225,7 @@ export default function QaTool({ submission, onSave, onTested }: Props) {
   const toggleHidden = () => {
     const next = !hidden;
     setHidden(next);
+    setHiddenTried(true);
     // Sent under both names: builds uploaded before the rebrand listen for "mythri-qa-host"
     for (const source of ["mazaa-qa-host", "mythri-qa-host"]) {
       iframeRef.current?.contentWindow?.postMessage({ source, kind: "visibility", hidden: next }, "*");
@@ -227,7 +285,7 @@ export default function QaTool({ submission, onSave, onTested }: Props) {
   );
 
   return (
-    <div className="space-y-4">
+    <div ref={cardRef} className="space-y-4 scroll-mt-[4.75rem]">
       <Card
         title="Game test"
         right={
@@ -250,7 +308,7 @@ export default function QaTool({ submission, onSave, onTested }: Props) {
           </div>
         }
       >
-        <div ref={stageRef} className="w-full flex justify-center rounded-xl overflow-hidden" style={{ background: "#000", minHeight: 200 }}>
+        <div ref={stageRef} className="w-full flex justify-center items-center rounded-xl overflow-hidden" style={{ background: "#000", minHeight: 200 }}>
           <div style={{ width: device.w * scale, height: device.h * scale, position: "relative" }}>
             {running || runKey > 0 ? (
               <iframe
@@ -283,6 +341,9 @@ export default function QaTool({ submission, onSave, onTested }: Props) {
               <Btn variant="ghost" onClick={start}>↻ Restart</Btn>
               <Btn variant="ghost" onClick={toggleHidden}>{hidden ? "Show tab again" : "Simulate tab hidden"}</Btn>
               <Btn variant="ghost" onClick={stop}>■ Stop</Btn>
+              {document.fullscreenEnabled && (
+                <Btn onClick={() => { stageRef.current?.requestFullscreen().then(() => iframeRef.current?.focus()).catch(() => {}); }}>⛶ Full screen</Btn>
+              )}
             </>
           ) : runKey > 0 ? (
             <Btn variant="ghost" onClick={start}>▶ Run again</Btn>

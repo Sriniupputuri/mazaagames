@@ -1,6 +1,9 @@
 import mongoose, { Document, Schema } from "mongoose";
 import bcrypt from "bcryptjs";
 
+// Profile icons: keep shared/data/avatars.ts the same
+export const AVATARS = ["boy", "girl", "man", "woman"].flatMap((k) => [1, 2, 3].map((n) => `${k}-${n}`));
+
 export interface IPlayHistoryEntry {
   game: mongoose.Types.ObjectId;
   playedAt: Date;
@@ -16,6 +19,11 @@ export interface IUser extends Document {
   discordId?: string;
   role: "user" | "developer" | "admin";
   studioName?: string;
+  avatar?: string;
+  // Refer & earn (utils/referrals.ts)
+  referralCode?: string;
+  referredBy?: mongoose.Types.ObjectId;
+  referredAt?: Date;
   favorites: mongoose.Types.ObjectId[];
   likedGames: mongoose.Types.ObjectId[];
   dislikedGames: mongoose.Types.ObjectId[];
@@ -35,6 +43,11 @@ const UserSchema = new Schema<IUser>(
     role:      { type: String, enum: ["user", "developer", "admin"], default: "user" },
     // Public publisher name shown on games a developer submits
     studioName:{ type: String, trim: true, maxlength: 60 },
+    // Chosen profile icon; without one, the first letter of the name is shown
+    avatar:    { type: String, enum: AVATARS },
+    referralCode: { type: String, unique: true, sparse: true },
+    referredBy: { type: Schema.Types.ObjectId, ref: "User", index: true, sparse: true },
+    referredAt: { type: Date },
     favorites: [{ type: Schema.Types.ObjectId, ref: "Game" }],
     likedGames: [{ type: Schema.Types.ObjectId, ref: "Game" }],
     dislikedGames: [{ type: Schema.Types.ObjectId, ref: "Game" }],
@@ -54,6 +67,7 @@ const UserSchema = new Schema<IUser>(
       transform: (_, ret: Record<string, unknown>) => {
         ret.id = ret._id;
         ret.password = undefined;
+        ret.referredBy = undefined;
         return ret;
       },
     },

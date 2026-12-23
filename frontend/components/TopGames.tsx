@@ -1,7 +1,7 @@
 "use client";
 
 import Carousel from "./Carousel";
-import CenteredIcon from "./CenteredIcon";
+import CenteredIcon from "@mazaa/shared/components/CenteredIcon";
 import GameCard from "./GameCard";
 import type { Game } from "@mazaa/shared/types";
 

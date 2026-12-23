@@ -34,6 +34,7 @@ export interface User {
   discordId?: string;
   role: "user" | "developer" | "admin";
   studioName?: string;
+  avatar?: string;
   favorites: string[];
   likedGames: string[];
   dislikedGames: string[];
@@ -63,7 +64,7 @@ export interface AdminStats {
   newGames7d?: number;
   topGames?: Pick<Game, "_id" | "title" | "slug" | "thumbnail" | "plays" | "likes" | "category">[];
   playsByCategory?: { category: string; plays: number; games: number }[];
-  recentUsers?: Pick<User, "_id" | "username" | "email" | "role" | "createdAt">[];
+  recentUsers?: Pick<User, "_id" | "username" | "email" | "role" | "avatar" | "createdAt">[];
   queue?: Submission[];
   submissionCounts?: Partial<Record<SubmissionStatus, number>>;
 }
@@ -200,7 +201,8 @@ export interface Submission {
   status: SubmissionStatus;
   submittedAt?: string;
   reviewer?: string | { _id: string; username: string };
-  game?: string | { _id: string; slug: string; plays?: number };
+  /** null: it was live, but an admin has deleted it */
+  game?: string | { _id: string; slug: string; plays?: number } | null;
   messages: SubmissionMessage[];
   history: SubmissionHistory[];
   blockers?: string[];
@@ -254,4 +256,74 @@ export interface AdminGameUpload {
   url: string;
   checks: CheckItem[];
   checkStatus: "pass" | "warn" | "fail";
+}
+
+// ── Developer earnings (all amounts are whole US cents) ──────────────
+/** A live game's numbers. Days before recording started (`since`) are null: unknown, not zero. */
+export interface GameStats {
+  since: string | null;
+  /** estimatedCents: the developer's part of the ad income, with fractions of a cent; null: not known */
+  days: { day: string; plays: number | null; seconds: number | null; estimatedCents: number | null }[];
+  total: { plays: number; seconds: number };
+  previous: { plays: number; seconds: number } | null;
+  earnedCents: number;
+  /** Estimated for months that are not confirmed yet */
+  pendingCents: number;
+  months: { month: string; amountCents: number }[];
+}
+
+/** By game id: plays per day in the last 30 days, and the developer's earnings so far */
+export type GamesSummary = Record<string, { plays: number[]; earnedCents: number }>;
+
+export interface EarningsStatement {
+  sharePercent: number;
+  minPayoutCents: number;
+  earnedCents: number;
+  paidCents: number;
+  balanceCents: number;
+  earnings: {
+    _id: string; game: string; gameTitle: string; month: string;
+    netCents: number; sharePercent: number; amountCents: number;
+  }[];
+  /** Referral bonuses per month */
+  bonuses: { month: string; amountCents: number }[];
+  payouts: { _id: string; amountCents: number; paidAt: string; reference: string }[];
+}
+
+export interface Referrals {
+  code: string;
+  percent: number;
+  months: number;
+  earnedCents: number;
+  /** until: the last month with a bonus */
+  invited: { _id: string; name: string; joinedAt: string; until: string }[];
+  earnings: { month: string; amountCents: number }[];
+}
+
+export interface EarningsOverview {
+  sharePercent: number;
+  minPayoutCents: number;
+  developers: { _id: string; name: string; email: string; invitedBy: string | null; earnedCents: number; paidCents: number; balanceCents: number }[];
+}
+
+/** A month's ad income from AdSense, split over the games by ads seen. Before the developer's share. */
+export interface MonthEstimate {
+  connected: boolean;
+  lastSync: string | null;
+  error: string;
+  days: number;
+  totalCents: number;
+  unsplitCents: number;
+  games: Record<string, { ads: number; netCents: number }>;
+}
+
+export interface MonthEarningRow {
+  game: string;
+  title: string;
+  thumbnail: string;
+  publisher: string;
+  netCents: number | null;
+  sharePercent: number;
+  /** Saved bonus of the developer who invited this one */
+  referralCents: number;
 }

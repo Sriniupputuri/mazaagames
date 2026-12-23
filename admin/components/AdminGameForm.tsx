@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import FacetBackground from "@mazaa/shared/components/FacetBackground";
 import Image from "next/image";
 import { api, ApiError } from "@mazaa/shared/lib/api";
 import { isHostedGame, isUploadedMedia } from "@mazaa/shared/lib/gameUrls";
@@ -249,17 +250,19 @@ export default function AdminGameForm({ isOpen, onClose, onSaved, editing }: Pro
   const modal = (
     <div
       className="fixed inset-0 z-[100] flex items-center justify-center p-4 overflow-y-auto"
-      style={{ background: "rgba(0,0,0,0.7)" }}
+      style={{ background: "rgba(11,0,33,0.45)" }}
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
       <div
-        className="panel-card w-full max-w-lg rounded-2xl relative flex flex-col"
+        className="panel-card w-full max-w-lg rounded-3xl relative isolate overflow-hidden flex flex-col"
         style={{
-          background: "var(--p-modal)",
-          border: "1px solid rgba(255,152,0,0.3)",
+          background: "#160042",
+          border: "1px solid rgba(255,255,255,0.25)",
+          boxShadow: "0 24px 70px rgba(10,0,35,0.6), inset 0 1px 0 rgba(255,255,255,0.3)",
           maxHeight: "min(600px, 85vh)",
         }}
       >
+        <div className="absolute inset-0 -z-10" aria-hidden><FacetBackground night /></div>
         <div className="flex items-center justify-between px-6 pt-6 pb-4 shrink-0">
           <h2 className="text-lg font-extrabold" style={{ color: "var(--p-text)" }}>
             {editing ? "Edit Game" : "Add Game"}
@@ -707,9 +710,10 @@ export default function AdminGameForm({ isOpen, onClose, onSaved, editing }: Pro
           <button
             type="submit"
             disabled={saving || uploading || zipBusy || videoProgress !== null}
-            className="w-full py-3 rounded-xl font-semibold text-sm text-white transition-all mt-2 cursor-pointer disabled:cursor-not-allowed"
+            className="w-full h-12 rounded-full font-extrabold text-sm transition hover:brightness-110 mt-2 cursor-pointer disabled:cursor-not-allowed"
             style={{
-              background: saving || uploading || zipBusy ? "#3d1a8a" : "linear-gradient(135deg,#ff9800,#ff2975)",
+              background: "#ff9800",
+              color: "#160042",
               opacity: saving || uploading || zipBusy ? 0.7 : 1,
             }}
           >

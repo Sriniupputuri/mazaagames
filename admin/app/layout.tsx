@@ -20,8 +20,8 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" className={`h-full ${nunito.variable}`}>
-      <body className={`min-h-full antialiased ${nunito.className}`}>
-        {/* The same purple faceted background as the player site */}
+      <body className={`min-h-full antialiased dev-studio ${nunito.className}`}>
+        {/* The same purple faceted background as the player site; dev-studio: the developer portal's colours */}
         <AnimatedBackground />
         <AuthProvider>
           <AdminShell>{children}</AdminShell>

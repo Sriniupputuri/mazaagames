@@ -9,6 +9,9 @@ import { asyncHandler } from "../middleware/asyncHandler";
 import { extractGameZip, GAMES_DIR } from "../utils/gameZip";
 import { publishBuild, withBuildDir } from "../utils/storage";
 import { runBuildChecks } from "../utils/buildCheck";
+import { statement } from "../utils/earnings";
+import { inviter, referrals } from "../utils/referrals";
+import { gamesSummary, gameStats } from "../utils/plays";
 import { receiveImage, receiveZip, publicGameUrl } from "../utils/uploads";
 import {
   evaluateQa, submitBlockers, setStatus, addMessage, discardBuild,
@@ -88,10 +91,25 @@ router.get("/options", (_req, res) => {
   res.json({ engines: ENGINES, devices: DEVICES, orientations: ORIENTATIONS, features: GAME_FEATURES, selfCheck: SELF_CHECK_ITEMS });
 });
 
-// POST /api/developer/become — turns a player account into a developer account
+// GET /api/developer/invite/:code — who invited this player to become a developer
+router.get("/invite/:code", asyncHandler(async (req: Request, res: Response): Promise<void> => {
+  const by = await inviter(req.params.code);
+  if (!by) { res.status(404).json({ message: "This invite link is not valid" }); return; }
+  res.json({ name: by.name });
+}));
+
+// POST /api/developer/become { studioName, ref } — turns a player account into a developer account
 router.post("/become", asyncHandler(async (req: Request, res: Response): Promise<void> => {
   const user = req.user!;
-  if (user.role === "user") user.role = "developer";
+  if (user.role === "user") {
+    user.role = "developer";
+    // Only when joining for the first time: not after inviting others or being invited before
+    const by = user.referredAt || user.referralCode ? null : await inviter(req.body.ref);
+    if (by && String(by.id) !== String(user._id)) {
+      user.referredBy = by.id;
+      user.referredAt = new Date();
+    }
+  }
   if (typeof req.body.studioName === "string") user.studioName = req.body.studioName.trim().slice(0, 60) || undefined;
   await user.save();
   res.json(user);
@@ -104,6 +122,16 @@ router.post("/upload-image", asyncHandler(async (req: Request, res: Response): P
   res.status(201).json({ url: await receiveImage(req, res) });
 }));
 
+// GET /api/developer/earnings — the developer's balance, monthly amounts per game and payouts
+router.get("/earnings", asyncHandler(async (req: Request, res: Response): Promise<void> => {
+  res.json(await statement(req.user!._id as never));
+}));
+
+// GET /api/developer/referrals — invite code, invited developers and bonuses
+router.get("/referrals", asyncHandler(async (req: Request, res: Response): Promise<void> => {
+  res.json(await referrals(req.user!._id as never));
+}));
+
 // GET /api/developer/submissions — the developer's own submissions
 router.get("/submissions", asyncHandler(async (req: Request, res: Response): Promise<void> => {
   const subs = await Submission.find({ developer: req.user!._id })
@@ -111,6 +139,13 @@ router.get("/submissions", asyncHandler(async (req: Request, res: Response): Pro
     .populate("game", "slug plays")
     .sort({ updatedAt: -1 });
   res.json(subs);
+}));
+
+// GET /api/developer/stats — plays per day and earnings of each of the developer's live games, by game id
+router.get("/stats", asyncHandler(async (req: Request, res: Response): Promise<void> => {
+  const developer = req.user!._id as never;
+  const games = await Submission.distinct("game", { developer, game: { $ne: null } });
+  res.json(await gamesSummary(games as never, developer));
 }));
 
 // POST /api/developer/submissions — create a draft
@@ -130,8 +165,17 @@ router.post("/submissions", asyncHandler(async (req: Request, res: Response): Pr
 router.get("/submissions/:id", asyncHandler(async (req: Request, res: Response): Promise<void> => {
   const sub = await loadOwn(req, res);
   if (!sub) return;
-  await sub.populate("game", "slug");
+  await sub.populate("game", "slug plays");
   res.json(serialize(sub));
+}));
+
+// GET /api/developer/submissions/:id/stats?days=7|30|90 — plays, time played and earnings of a live game
+router.get("/submissions/:id/stats", asyncHandler(async (req: Request, res: Response): Promise<void> => {
+  const sub = await loadOwn(req, res);
+  if (!sub) return;
+  if (!sub.game) { res.status(404).json({ message: "This game is not live yet" }); return; }
+  const days = [7, 30, 90].find((d) => d === Number(req.query.days)) ?? 30;
+  res.json(await gameStats(sub.game as never, sub.developer as never, days));
 }));
 
 // PUT /api/developer/submissions/:id — update details / self-check
@@ -179,6 +223,7 @@ router.post("/submissions/:id/build", asyncHandler(async (req: Request, res: Res
       ...report,
     };
     sub.qa = undefined; // a new build must be tested again
+    sub.selfCheck = sub.selfCheck.filter((i) => i === "rights"); // and checked again
     reopenIfReviewed(sub, req);
     await sub.save();
     await discardBuild(sub, previousUrl);

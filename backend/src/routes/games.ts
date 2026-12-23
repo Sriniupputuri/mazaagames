@@ -7,6 +7,7 @@ import Submission from "../models/Submission";
 import GameIssue, { ISSUE_SOURCES, IssueSource, PLAYER_REASONS, AUTO_KINDS } from "../models/GameIssue";
 import { protect, adminOnly } from "../middleware/auth";
 import { asyncHandler } from "../middleware/asyncHandler";
+import { addPlayTime, countAd, startPlay } from "../utils/plays";
 import { removeUploadedGame } from "../utils/storage";
 
 const router = Router();
@@ -83,6 +84,27 @@ router.post("/:id/dislike", protect, asyncHandler(async (req: Request, res: Resp
   const result = await toggleReaction(req.params.id, req.user!._id.toString(), "dislike");
   if (!result) { res.status(404).json({ message: "Game not found" }); return; }
   res.json(result);
+}));
+
+// POST /api/games/:id/play: "Play Now" was pressed. Public: counts everyone, signed in or not.
+router.post("/:id/play", asyncHandler(async (req: Request, res: Response): Promise<void> => {
+  const play = await startPlay(req.params.id, req.ip ?? "unknown");
+  if (!play) { res.status(404).json({ message: "Game not found" }); return; }
+  if (play === "limited") { res.status(429).json({ message: "Too many plays. Please try again later." }); return; }
+  res.status(201).json({ play });
+}));
+
+// POST /api/games/:id/ad-seen: an ad was on screen for a second on the game's page (public, sent as a beacon)
+router.post("/:id/ad-seen", asyncHandler(async (req: Request, res: Response): Promise<void> => {
+  const found = await countAd(req.params.id, req.ip ?? "unknown");
+  res.status(found ? 204 : 404).end();
+}));
+
+// POST /api/games/plays/:play/time/:seconds: time played since the last call. Everything is in the
+// address because the browser sends it while the page closes (sendBeacon), when a JSON body can't be sent.
+router.post("/plays/:play/time/:seconds", asyncHandler(async (req: Request, res: Response): Promise<void> => {
+  await addPlayTime(req.params.play, Number(req.params.seconds));
+  res.status(204).end();
 }));
 
 // ── Problem reports from the public player ─────────────────────────────

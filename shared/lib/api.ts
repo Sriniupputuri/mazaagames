@@ -2,6 +2,7 @@ import {
   Game, User, AuthResponse, AdminStats, Paginated, Category,
   Submission, SubmissionPage, DeveloperOptions, QaRun,
   GameIssuePage, GameIssue, AdminGameUpload,
+  EarningsStatement, EarningsOverview, MonthEarningRow, GameStats, GamesSummary, Referrals, MonthEstimate,
 } from "../types";
 
 const BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
@@ -103,6 +104,9 @@ export const api = {
   // Users
   getProfile: () => request<User>("/api/users/profile"),
 
+  setAvatar: (avatar: string | null) =>
+    request<{ avatar: string | null }>("/api/users/avatar", { method: "PATCH", body: JSON.stringify({ avatar }) }),
+
   getFavorites: () => request<Game[]>("/api/users/favorites"),
 
   addFavorite: (gameId: string) =>
@@ -115,6 +119,18 @@ export const api = {
   reportGameIssue: (gameId: string, body: { source: "auto" | "player"; kind: string; message?: string; details?: string }) =>
     request<{ message: string }>(`/api/games/${gameId}/issues`, { method: "POST", body: JSON.stringify(body) }),
 
+  /** "Play Now" was pressed: counts the play, signed in or not */
+  startPlay: (gameId: string) =>
+    request<{ play: string }>(`/api/games/${gameId}/play`, { method: "POST" }),
+
+  /** Adds time to that play. A beacon, so it also arrives while the page is closing. */
+  sendPlayTime: (play: string, seconds: number) =>
+    navigator.sendBeacon(`${BASE}/api/games/plays/${play}/time/${seconds}`),
+
+  /** An ad was seen on this game's page */
+  adSeen: (gameId: string) => navigator.sendBeacon(`${BASE}/api/games/${gameId}/ad-seen`),
+
+  /** Adds the game to the signed-in player's history */
   recordPlay: (gameId: string) =>
     request<{ message: string }>(`/api/users/history/${gameId}`, { method: "POST" }),
 
@@ -192,11 +208,22 @@ export const api = {
   // ── Developer portal ──────────────────────────────────────────────
   developerOptions: () => request<DeveloperOptions>("/api/developer/options"),
 
-  becomeDeveloper: (studioName: string) =>
-    request<User>("/api/developer/become", { method: "POST", body: JSON.stringify({ studioName }) }),
+  invitedBy: (code: string) => request<{ name: string }>(`/api/developer/invite/${encodeURIComponent(code)}`),
+
+  myReferrals: () => request<Referrals>("/api/developer/referrals"),
+
+  becomeDeveloper: (studioName: string, ref?: string) =>
+    request<User>("/api/developer/become", { method: "POST", body: JSON.stringify({ studioName, ref }) }),
 
   developerUploadImage: (file: File) =>
     uploadWithProgress<{ url: string }>("/api/developer/upload-image", "image", file),
+
+  myGamesSummary: () => request<GamesSummary>("/api/developer/stats"),
+
+  getGameStats: (submissionId: string, days: number) =>
+    request<GameStats>(`/api/developer/submissions/${submissionId}/stats?days=${days}`),
+
+  myEarnings: () => request<EarningsStatement>("/api/developer/earnings"),
 
   mySubmissions: () => request<Submission[]>("/api/developer/submissions"),
 
@@ -228,6 +255,32 @@ export const api = {
 
   sendDeveloperMessage: (id: string, text: string) =>
     request<Submission>(`/api/developer/submissions/${id}/messages`, { method: "POST", body: JSON.stringify({ text }) }),
+
+  // ── Admin: developer earnings (amounts are whole US cents) ────────
+  getEarningsOverview: () => request<EarningsOverview>("/api/admin/earnings"),
+
+  getMonthEarnings: (month: string) => request<MonthEarningRow[]>(`/api/admin/earnings/months/${month}`),
+
+  getMonthEstimate: (month: string) => request<MonthEstimate>(`/api/admin/earnings/months/${month}/estimate`),
+
+  syncAdIncome: () => request<{ message: string }>("/api/admin/earnings/sync", { method: "POST" }),
+
+  /** Sets what a game earned in a month, before the split; null removes the amount. */
+  setGameEarning: (month: string, gameId: string, netCents: number | null) =>
+    request<{ netCents: number | null; sharePercent: number; referralCents: number }>(`/api/admin/earnings/months/${month}/${gameId}`, {
+      method: "PUT", body: JSON.stringify({ netCents }),
+    }),
+
+  removeReferral: (id: string) =>
+    request<{ message: string }>(`/api/admin/earnings/developers/${id}/referral`, { method: "DELETE" }),
+
+  getDeveloperStatement: (id: string) => request<EarningsStatement>(`/api/admin/earnings/developers/${id}`),
+
+  recordPayout: (body: { developer: string; amountCents: number; paidAt: string; reference: string }) =>
+    request<unknown>("/api/admin/earnings/payouts", { method: "POST", body: JSON.stringify(body) }),
+
+  deletePayout: (id: string) =>
+    request<{ message: string }>(`/api/admin/earnings/payouts/${id}`, { method: "DELETE" }),
 
   // ── Admin moderation ──────────────────────────────────────────────
   getAdminSubmissions: (params: { status?: string; page?: number; limit?: number; search?: string }) => {

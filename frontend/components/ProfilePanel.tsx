@@ -5,6 +5,7 @@ import { DEVELOPER_URL, ADMIN_URL } from "@mazaa/shared/lib/urls";
 import Link from "next/link";
 import Image from "next/image";
 import { Icon } from "@iconify/react";
+import AvatarPicker, { AvatarButton } from "@mazaa/shared/components/AvatarPicker";
 import { useAuth } from "@mazaa/shared/contexts/AuthContext";
 import { api } from "@mazaa/shared/lib/api";
 import { Game, User } from "@mazaa/shared/types";
@@ -12,6 +13,7 @@ import { Game, User } from "@mazaa/shared/types";
 /** The profile, compact, for the pop-up over the logo bubble; signed out, a prompt to sign in. */
 export default function ProfilePanel({ onClose }: { onClose: () => void }) {
   const { user, loading: authLoading, logout } = useAuth();
+  const [picking, setPicking] = useState(false);
   const [tab, setTab] = useState<"favorites" | "history">("favorites");
   const [profile, setProfile] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
@@ -64,12 +66,7 @@ export default function ProfilePanel({ onClose }: { onClose: () => void }) {
     <div className="space-y-4">
       {/* Header */}
       <div className="flex items-center gap-3 pr-8">
-        <div
-          className="w-14 h-14 rounded-full flex items-center justify-center text-2xl font-extrabold shrink-0 text-white"
-          style={{ background: "linear-gradient(135deg,#ff9800,#ff2975)" }}
-        >
-          {user.username[0].toUpperCase()}
-        </div>
+        <AvatarButton open={picking} onClick={() => setPicking((v) => !v)} className="w-14 h-14 text-2xl" />
         <div className="min-w-0">
           <h2 className="text-lg font-extrabold truncate" style={{ color: "#160042" }}>{user.username}</h2>
           <p className="text-xs font-semibold truncate" style={{ color: "rgba(22,0,66,0.55)" }}>{user.email}</p>
@@ -84,6 +81,8 @@ export default function ProfilePanel({ onClose }: { onClose: () => void }) {
           </span>
         </div>
       </div>
+
+      {picking && <div className="w-full text-[#160042]"><AvatarPicker onSaved={() => setPicking(false)} /></div>}
 
       {/* Stats */}
       <div className="grid grid-cols-3 gap-2">

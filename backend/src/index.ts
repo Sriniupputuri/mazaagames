@@ -11,15 +11,20 @@ import adminRoutes    from "./routes/admin";
 import categoryRoutes from "./routes/categories";
 import developerRoutes  from "./routes/developer";
 import moderationRoutes from "./routes/moderation";
+import earningsRoutes from "./routes/earnings";
 import { qaInject } from "./utils/qaInject";
 import { errorHandler } from "./middleware/errorHandler";
 import { scheduleUploadCleanup } from "./utils/cleanupUploads";
+import { scheduleAdIncome } from "./utils/adIncome";
 import { assertStorageConfig } from "./utils/storage";
 
 // Fail at start-up, not on the first upload, if STORAGE_DRIVER=r2 is missing settings
 assertStorageConfig();
 
 const app = express();
+// Nginx on the same machine passes the visitor's address on; without this every visitor would
+// look like one address (req.ip) and share one limit
+app.set("trust proxy", "loopback");
 
 // Uploaded images (thumbnails, etc.) and extracted game ZIPs — served as static files.
 // With STORAGE_DRIVER=r2 new uploads go to the bucket and its CDN instead; this keeps
@@ -104,6 +109,7 @@ app.use("/api/auth",       authRoutes);
 app.use("/api/games",      gameRoutes);
 app.use("/api/users",      userRoutes);
 app.use("/api/admin/submissions", moderationRoutes); // before /api/admin so it isn't shadowed
+app.use("/api/admin/earnings", earningsRoutes);
 app.use("/api/admin",      adminRoutes);
 app.use("/api/developer",  developerRoutes);
 app.use("/api/categories", categoryRoutes);
@@ -125,6 +131,8 @@ mongoose
     app.listen(PORT, () => console.log(`API running on http://localhost:${PORT}`));
     // Finds uploaded files nothing refers to any more (logs only unless UPLOAD_CLEANUP=on)
     scheduleUploadCleanup();
+    // Reads the ad income from AdSense, if it is connected
+    scheduleAdIncome();
   })
   .catch((err) => {
     console.error("MongoDB connection error:", err);

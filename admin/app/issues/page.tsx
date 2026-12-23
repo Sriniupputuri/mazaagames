@@ -33,8 +33,8 @@ const KIND_LABELS: Record<string, string> = {
 
 const tabStyle = (active: boolean) =>
   active
-    ? { background: "linear-gradient(135deg,#ff9800,#ff2975)", color: "#fff" }
-    : { background: "var(--p-subtle)", color: "var(--p-text-3)" };
+    ? { background: "var(--p-text)", color: "#160042" }
+    : { background: "var(--p-subtle-2)", color: "var(--p-text-2)" };
 
 export default function AdminIssuesPage() {
   const [status, setStatus] = useState<"open" | "resolved">("open");
@@ -83,7 +83,7 @@ export default function AdminIssuesPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-extrabold" style={{ color: "var(--p-text)" }}>Game issues</h1>
+        <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight">Game issues</h1>
         <p className="text-sm" style={{ color: "var(--p-text-3)" }}>
           Problems players hit with live games: automatic error reports from the game player, and reports sent with the Report button.
         </p>
@@ -91,13 +91,13 @@ export default function AdminIssuesPage() {
 
       <div className="flex gap-2 flex-wrap">
         {STATUS_TABS.map((t) => (
-          <button key={t.id} onClick={() => setStatus(t.id)} className="px-3 py-1.5 rounded-lg text-sm font-bold cursor-pointer" style={tabStyle(status === t.id)}>
+          <button key={t.id} onClick={() => setStatus(t.id)} className="px-4 py-2 rounded-full text-sm font-bold cursor-pointer" style={tabStyle(status === t.id)}>
             {t.label}{t.id === "open" && <span className="opacity-70"> ({open})</span>}
           </button>
         ))}
         <span className="w-px mx-1" style={{ background: "var(--p-card-border)" }} />
         {SOURCE_TABS.map((t) => (
-          <button key={t.id} onClick={() => setSource(t.id)} className="px-3 py-1.5 rounded-lg text-sm font-bold cursor-pointer" style={tabStyle(source === t.id)}>
+          <button key={t.id} onClick={() => setSource(t.id)} className="px-4 py-2 rounded-full text-sm font-bold cursor-pointer" style={tabStyle(source === t.id)}>
             {t.label}
           </button>
         ))}

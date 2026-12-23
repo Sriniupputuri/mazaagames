@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { api } from "@mazaa/shared/lib/api";
 
 const AD_CLIENT = process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID;
 
@@ -23,6 +24,8 @@ interface AdSlotProps {
   className?: string;
   /** Size label shown on the placeholder box, e.g. "728 × 90" */
   placeholderLabel?: string;
+  /** The game whose page this is: its ads are counted, to work out what the game earned */
+  gameId?: string;
 }
 
 export default function AdSlot({
@@ -32,6 +35,7 @@ export default function AdSlot({
   format = "auto",
   className = "",
   placeholderLabel,
+  gameId,
 }: AdSlotProps) {
   const pushed = useRef(false);
   const insRef = useRef<HTMLModElement>(null);
@@ -60,6 +64,23 @@ export default function AdSlot({
     ro.observe(ins);
     return () => ro.disconnect();
   }, [live]);
+
+  // Counts the ad once, when AdSense has filled the slot and half of it was on screen for a second
+  useEffect(() => {
+    const ins = insRef.current;
+    if (!live || !ins || !gameId) return;
+    let visible = false;
+    let looks = 0;
+    const io = new IntersectionObserver(([e]) => { visible = e.intersectionRatio >= 0.5; }, { threshold: [0, 0.5] });
+    io.observe(ins);
+    const stop = () => { io.disconnect(); clearInterval(timer); };
+    const timer = setInterval(() => {
+      if (ins.dataset.adStatus === "unfilled") { stop(); return; }
+      looks = visible && !document.hidden && ins.dataset.adStatus === "filled" ? looks + 1 : 0;
+      if (looks > 2) { api.adSeen(gameId); stop(); }
+    }, 500);
+    return stop;
+  }, [live, gameId]);
 
   // Colored container is always visible — it stays as the backdrop until a
   // real ad fills the slot (AdSense renders its iframe on top when filled).

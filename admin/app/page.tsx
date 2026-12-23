@@ -7,6 +7,8 @@ import Image from "next/image";
 import { Icon } from "@iconify/react";
 import { api } from "@mazaa/shared/lib/api";
 import { AdminStats } from "@mazaa/shared/types";
+import Avatar from "@mazaa/shared/components/Avatar";
+import CenteredIcon from "@mazaa/shared/components/CenteredIcon";
 import { useAuth } from "@mazaa/shared/contexts/AuthContext";
 import { getCategoryMeta } from "@mazaa/shared/data/categoryContent";
 import { CheckSummaryBadge, Spinner, StatusBadge } from "@mazaa/shared/components/dev/ui";
@@ -97,7 +99,8 @@ function CategoryBars({ rows }: { rows: { category: string; plays: number; games
           >
             <div className="flex items-center justify-between gap-2 text-xs font-bold mb-1">
               <span className="flex items-center gap-1.5 truncate" style={{ color: "var(--p-text-2)" }}>
-                {meta?.icon && <Icon icon={meta.icon} width={16} height={16} />} {r.category}
+                <CenteredIcon icon={meta?.icon ?? ""} className="shrink-0 w-4 h-4"
+                  fallback={<span className="shrink-0 w-4 h-4 rounded bg-white/15 flex items-center justify-center text-[10px]" aria-hidden>{r.category.charAt(0)}</span>} /> {r.category}
               </span>
               <span style={{ color: "var(--p-text)" }}>
                 {active ? `${r.plays.toLocaleString()} plays · ${r.games} game${r.games === 1 ? "" : "s"}` : r.plays.toLocaleString()}
@@ -129,7 +132,7 @@ const QUICK_LINKS = [
   { href: "/submissions", icon: "fluent-emoji:clipboard", title: "Submissions", desc: "Review developer games" },
   { href: "/games", icon: "fluent-emoji:joystick", title: "Games", desc: "Add, edit or remove games" },
   { href: "/categories", icon: "fluent-emoji:card-index-dividers", title: "Categories", desc: "Home page filter cards" },
-  { href: "/users", icon: "fluent-emoji:busts-in-silhouette", title: "Users", desc: "Accounts and roles" },
+  { href: "/users", icon: "fluent-emoji:identification-card", title: "Users", desc: "Accounts and roles" },
 ];
 
 export default function AdminDashboard() {
@@ -146,14 +149,10 @@ export default function AdminDashboard() {
 
   return (
     <div className="space-y-6">
-      {/* Sticky header (desktop), same treatment as the submission review page */}
-      <div
-        className="md:sticky md:-top-8 z-20 md:-mx-8 md:-mt-8 md:px-8 md:pt-8 pb-4 flex items-end justify-between gap-4 flex-wrap"
-        style={{ background: "rgba(255,248,244,0.86)", backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)", borderBottom: "1px solid rgba(22,0,66,0.08)" }}
-      >
+      <div className="flex items-end justify-between gap-4 flex-wrap">
         <div>
           <p className="text-xs font-extrabold uppercase tracking-widest" style={{ color: "#ff9800" }}>{today}</p>
-          <h1 className="text-2xl md:text-3xl font-extrabold" style={{ color: "var(--p-text)" }}>
+          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight">
             {greeting()}, {user?.username} 👋
           </h1>
           <p className="text-sm font-semibold" style={{ color: "var(--p-text-3)" }}>Here&apos;s what&apos;s happening on Mazaa Games.</p>
@@ -161,20 +160,18 @@ export default function AdminDashboard() {
         <div className="flex gap-2 flex-wrap">
           <Link
             href="/submissions"
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold"
-            style={{ background: "rgba(255,255,255,0.9)", color: "#160042", border: "1px solid rgba(22,0,66,0.1)" }}
+            className="flex items-center gap-2 h-11 px-5 rounded-full text-sm font-bold transition-colors bg-white/10 hover:bg-white/20 border border-white/15"
           >
             <Icon icon="fluent-emoji:clipboard" width={18} height={18} />
             Review queue
             {pending > 0 && (
-              <span className="px-2 py-0.5 rounded-full text-[11px] font-extrabold text-white" style={{ background: "#ff9800" }}>{pending}</span>
+              <span className="px-2 py-0.5 rounded-full text-[11px] font-extrabold" style={{ background: "#ff9800", color: "#160042" }}>{pending}</span>
             )}
           </Link>
           {(stats?.openIssues ?? 0) > 0 && (
             <Link
               href="/issues"
-              className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold"
-              style={{ background: "rgba(255,255,255,0.9)", color: "#160042", border: "1px solid rgba(22,0,66,0.1)" }}
+              className="flex items-center gap-2 h-11 px-5 rounded-full text-sm font-bold transition-colors bg-white/10 hover:bg-white/20 border border-white/15"
             >
               <Icon icon="fluent-emoji:warning" width={18} height={18} />
               Game issues
@@ -183,8 +180,8 @@ export default function AdminDashboard() {
           )}
           <Link
             href="/games"
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold text-white"
-            style={{ background: "linear-gradient(135deg,#ff9800,#ff2975)", boxShadow: "0 4px 16px rgba(255,152,0,0.3)" }}
+            className="flex items-center gap-2 h-11 px-5 rounded-full text-sm font-extrabold transition hover:brightness-110"
+            style={{ background: "#ff9800", color: "#160042" }}
           >
             + Add game
           </Link>
@@ -205,7 +202,7 @@ export default function AdminDashboard() {
               sub={stats.newGames7d ? `+${stats.newGames7d} this week` : "No new games this week"} subTone={stats.newGames7d ? "good" : "muted"}
             />
             <StatTile
-              icon="fluent-emoji:busts-in-silhouette" label="Users" value={stats.totalUsers} href="/users"
+              icon="fluent-emoji:identification-card" label="Users" value={stats.totalUsers} href="/users"
               sub={stats.newUsers7d ? `+${stats.newUsers7d} this week` : "No new users this week"} subTone={stats.newUsers7d ? "good" : "muted"}
             />
             <StatTile
@@ -297,7 +294,7 @@ export default function AdminDashboard() {
                       >
                         <span
                           className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-extrabold shrink-0"
-                          style={{ background: i === 0 ? "#ff9800" : "var(--p-subtle-2)", color: i === 0 ? "#fff" : "var(--p-text-2)" }}
+                          style={{ background: i === 0 ? "#ff9800" : "var(--p-subtle-2)", color: i === 0 ? "#160042" : "var(--p-text-2)" }}
                         >
                           {i + 1}
                         </span>
@@ -326,12 +323,7 @@ export default function AdminDashboard() {
                 <ul className="space-y-2">
                   {stats.recentUsers.map((u) => (
                     <li key={u._id} className="flex items-center gap-3">
-                      <span
-                        className="w-9 h-9 rounded-full flex items-center justify-center text-sm font-extrabold text-white shrink-0"
-                        style={{ background: "linear-gradient(135deg,#ff9800,#ff2975)" }}
-                      >
-                        {u.username[0]?.toUpperCase()}
-                      </span>
+                      <Avatar id={u.avatar} name={u.username} className="w-9 h-9 text-sm" />
                       <div className="min-w-0 flex-1">
                         <p className="text-sm font-bold truncate" style={{ color: "var(--p-text)" }}>{u.username}</p>
                         <p className="text-xs truncate" style={{ color: "var(--p-text-4)" }}>joined {timeAgo(u.createdAt)}</p>

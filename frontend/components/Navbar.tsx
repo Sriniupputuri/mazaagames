@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useRef, useEffect } from "react";
+import Avatar from "@mazaa/shared/components/Avatar";
 import { useAuth } from "@mazaa/shared/contexts/AuthContext";
 import AuthModal from "./AuthModal";
 import { api } from "@mazaa/shared/lib/api";
@@ -144,10 +145,7 @@ export default function Navbar({ onSearch, searchQuery = "" }: NavbarProps) {
                 <button onClick={() => setUserMenuOpen((v) => !v)}
                   className="flex items-center gap-2 px-3 py-2 rounded-xl transition-all cursor-pointer"
                   style={{ background: "rgba(255,255,255,0.15)", border: "1px solid rgba(255,255,255,0.25)" }}>
-                  <div className="w-7 h-7 rounded-full flex items-center justify-center text-sm font-extrabold text-white"
-                    style={{ background: "linear-gradient(135deg,#ff9800,#ff2975)" }}>
-                    {user.username[0].toUpperCase()}
-                  </div>
+                  <Avatar id={user.avatar} name={user.username} className="w-7 h-7 text-sm" />
                   <span className="text-sm font-semibold text-white hidden sm:block">{user.username}</span>
                 </button>
 

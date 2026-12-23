@@ -11,7 +11,11 @@ import { api } from "@mazaa/shared/lib/api";
 import { DeveloperOptions, Submission } from "@mazaa/shared/types";
 import { CATEGORY_METAS } from "@mazaa/shared/data/categoryContent";
 import { GENDER_OPTIONS, AGE_GROUP_OPTIONS } from "@mazaa/shared/data/gameMeta";
+import GameStats from "@/components/stats/GameStats";
+import ConfirmDialog from "@mazaa/shared/components/ConfirmDialog";
 import QaTool from "@mazaa/shared/components/dev/QaTool";
+import { useReview } from "@mazaa/shared/lib/testFindings";
+import SelfCheckSteps from "@/components/SelfCheckSteps";
 import ThemedSelect from "@mazaa/shared/components/ThemedSelect";
 import {
   Btn, Card, CheckList, CheckSummaryBadge, Chips, Field, MessageThread, Spinner, STATUS_META,
@@ -48,6 +52,8 @@ export default function SubmissionEditor() {
   const [view, setView] = useState<View>("overview");
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
+  const [deleting, setDeleting] = useState<"no" | "ask" | "busy">("no");
+  const { tests, answers, onProgress, onAnswer } = useReview(sub?.build?.folder);
 
   useEffect(() => {
     Promise.all([api.getSubmission(id), api.developerOptions()])
@@ -92,12 +98,13 @@ export default function SubmissionEditor() {
   };
 
   const remove = async () => {
-    if (!confirm(`Delete "${sub.title}"? This cannot be undone.`)) return;
+    setDeleting("busy");
     try {
       await api.deleteSubmission(sub._id);
       router.push("/");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to delete");
+      setDeleting("no");
     }
   };
 
@@ -123,9 +130,20 @@ export default function SubmissionEditor() {
 
   return (
     <div className="lg:grid lg:grid-cols-[190px_1fr] lg:gap-10">
+      <ConfirmDialog
+        isOpen={deleting !== "no"}
+        title={`Delete "${sub.title}"?`}
+        message="Its details, uploaded build and messages are deleted too. This can't be undone."
+        confirmLabel="Delete game"
+        cancelLabel="Keep it"
+        loading={deleting === "busy"}
+        onConfirm={remove}
+        onCancel={() => setDeleting("no")}
+      />
+
       {/* Side menu: a sticky column on desktop, scrolling pills on smaller screens */}
       <aside className="mb-6 lg:mb-0">
-        <nav className="dev-mono flex lg:flex-col gap-1 overflow-x-auto lg:overflow-visible lg:sticky lg:top-24 -mx-4 px-4 lg:mx-0 lg:px-0 pb-1 text-[13px]">
+        <nav className="swipe-menu dev-mono flex lg:flex-col gap-1 overflow-x-auto lg:overflow-visible lg:sticky lg:top-24 -mx-4 pl-4 pr-10 lg:mx-0 lg:px-0 pb-1 text-[13px]">
           {nav.map((n, i) => {
             const active = view === n.id;
             return (
@@ -191,7 +209,7 @@ export default function SubmissionEditor() {
                 </button>
               )}
               {!game && editable && (
-                <button onClick={remove} aria-label="Delete game" title="Delete game"
+                <button onClick={() => setDeleting("ask")} aria-label="Delete game" title="Delete game"
                   className="w-12 h-12 rounded-full flex items-center justify-center cursor-pointer transition-colors hover:bg-red-500/15"
                   style={{ color: "var(--p-red)", border: "1px solid rgba(248,113,113,0.3)" }}>
                   <Icon icon="lucide:trash-2" width={18} />
@@ -236,15 +254,25 @@ export default function SubmissionEditor() {
             {view === "build" && <BuildTab sub={sub} editable={editable} onChange={setSub} onNext={() => open("test")} />}
             {view === "test" && (
               sub.build ? (
-                <QaTool
-                  submission={sub}
-                  onSave={editable ? async (run) => { setSub(await api.saveQaRun(sub._id, run)); } : undefined}
-                />
+                // data-wide: PortalShell makes the page wider, for the game and the steps side by side
+                <div data-wide className={editable ? "grid gap-4 items-start xl:grid-cols-[minmax(0,1fr)_320px]" : undefined}>
+                  <QaTool
+                    submission={sub}
+                    onSave={editable ? async (run) => { setSub(await api.saveQaRun(sub._id, run)); } : undefined}
+                    onProgress={onProgress}
+                  />
+                  {editable && (
+                    <SelfCheckSteps
+                      sub={sub} options={options} tests={tests} answers={answers}
+                      onAnswer={onAnswer} onSaved={setSub} onSubmitStep={() => open("submit")}
+                    />
+                  )}
+                </div>
               ) : (
                 <Card><p className="text-sm" style={{ color: "var(--p-text-3)" }}>Upload a build first.</p></Card>
               )
             )}
-            {view === "submit" && <SubmitTab sub={sub} options={options} editable={editable} onChange={setSub} />}
+            {view === "submit" && <SubmitTab sub={sub} options={options} editable={editable} onChange={setSub} onAnswer={onAnswer} onTest={() => open("test")} />}
           </div>
         )}
 
@@ -319,6 +347,8 @@ function Overview({
           </button>
         </div>
       )}
+
+      {game && <GameStats submissionId={sub._id} />}
 
       {/* Where the game is published */}
       <section>
@@ -682,8 +712,11 @@ function BuildTab({
 // ── Step 4: self-check & submit ─────────────────────────────────────────
 
 function SubmitTab({
-  sub, options, editable, onChange,
-}: { sub: Submission; options: DeveloperOptions; editable: boolean; onChange: (s: Submission) => void }) {
+  sub, options, editable, onChange, onAnswer, onTest,
+}: {
+  sub: Submission; options: DeveloperOptions; editable: boolean; onChange: (s: Submission) => void;
+  onAnswer: (id: string, fine: boolean) => void; onTest: () => void;
+}) {
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -691,6 +724,7 @@ function SubmitTab({
 
   const toggle = async (id: string) => {
     const next = sub.selfCheck.includes(id) ? sub.selfCheck.filter((x) => x !== id) : [...sub.selfCheck, id];
+    onAnswer(id, next.includes(id)); // the steps in the Test tab show the same
     onChange({ ...sub, selfCheck: next }); // optimistic
     try { onChange(await api.updateSubmission(sub._id, { selfCheck: next })); }
     catch (e) { setError(e instanceof Error ? e.message : "Failed to save"); }
@@ -708,7 +742,7 @@ function SubmitTab({
 
   return (
     <div className="space-y-4">
-      <Card title="Self-check">
+      <Card title="Self-check" right={editable && sub.build && <Btn variant="ghost" onClick={onTest}>Check while playing</Btn>}>
         <p className="text-xs mb-3" style={{ color: "var(--p-text-3)" }}>
           Confirm each point. Moderators test the same things, and games that fail them are sent back.
         </p>

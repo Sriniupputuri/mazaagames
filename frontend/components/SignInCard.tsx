@@ -19,7 +19,7 @@ const PILL = "w-full h-14 flex items-center justify-center gap-3 rounded-full te
 const GLASS_PILL = `${PILL} bg-white/15 hover:bg-white/25 border border-white/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] text-white`;
 // On the text itself: the provider buttons reset their own font
 const NAME = "text-base sm:text-lg font-bold";
-const INPUT = "w-full h-13 px-5 rounded-full bg-white/15 border border-white/20 text-base font-semibold text-white placeholder-white/70 outline-none focus:border-[#ff9800]";
+const INPUT = "glass-field w-full h-13 px-5 rounded-full bg-white/15 border border-white/20 text-base font-semibold text-white placeholder-white/70 outline-none focus:border-[#ff9800]";
 
 /** Position of each picture in the fan, back to front: how far it is from the middle, and which side */
 const FAN = [-3, 3, -2, 2, -1, 1];
@@ -124,7 +124,7 @@ export default function SignInCard({ onDone }: { onDone?: () => void }) {
             <Icon icon="logos:google-icon" className="w-6 h-6" aria-hidden />
             <span className={NAME}>Sign in with Google</span>
           </GoogleSignInButton>
-          <FacebookSignInButton onToken={(token) => run(() => facebookLogin(token))} className={GLASS_PILL}>
+          <FacebookSignInButton onToken={(token) => run(() => facebookLogin(token))} onError={setError} className={GLASS_PILL}>
             <Icon icon="logos:facebook" className="w-6 h-6" aria-hidden />
             <span className={NAME}>Sign in with Facebook</span>
           </FacebookSignInButton>

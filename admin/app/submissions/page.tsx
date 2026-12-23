@@ -60,12 +60,12 @@ function SubmissionsList() {
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between flex-wrap gap-3">
-        <h1 className="text-2xl font-extrabold" style={{ color: "var(--p-text)" }}>Game submissions</h1>
+        <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight">Game submissions</h1>
         <input
           placeholder="Search by title…"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className={`${inputCls} sm:w-64`}
+          className={`${inputCls} sm:w-64 h-11 !px-5 !rounded-full`}
           style={inputStyle}
         />
       </div>
@@ -78,11 +78,11 @@ function SubmissionsList() {
             <button
               key={f.id}
               onClick={() => setFilter(f.id)}
-              className="px-3 py-1.5 rounded-lg text-sm font-bold cursor-pointer"
+              className="px-4 py-2 rounded-full text-sm font-bold cursor-pointer"
               style={
                 active
-                  ? { background: "linear-gradient(135deg,#ff9800,#ff2975)", color: "#fff" }
-                  : { background: "var(--p-subtle)", color: "var(--p-text-3)" }
+                  ? { background: "var(--p-text)", color: "#160042" }
+                  : { background: "var(--p-subtle-2)", color: "var(--p-text-2)" }
               }
             >
               {f.label} <span className="opacity-70">({n})</span>
@@ -128,7 +128,7 @@ function SubmissionsList() {
                 </div>
                 <div className="text-right shrink-0 space-y-1">
                   <StatusBadge status={s.status} />
-                  <p className="text-[11px]" style={{ color: "var(--p-faint)" }}>{formatDate(s.submittedAt ?? s.updatedAt)}</p>
+                  <p className="hidden sm:block text-[11px]" style={{ color: "var(--p-faint)" }}>{formatDate(s.submittedAt ?? s.updatedAt)}</p>
                 </div>
               </Link>
             );

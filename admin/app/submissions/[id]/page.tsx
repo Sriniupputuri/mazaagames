@@ -10,6 +10,8 @@ import { api } from "@mazaa/shared/lib/api";
 import { Submission } from "@mazaa/shared/types";
 import { CATEGORY_METAS } from "@mazaa/shared/data/categoryContent";
 import QaTool from "@mazaa/shared/components/dev/QaTool";
+import ReviewChecklist, { problemsOf, reviewFindings } from "@/components/ReviewChecklist";
+import { useReview } from "@mazaa/shared/lib/testFindings";
 import ThemedSelect from "@mazaa/shared/components/ThemedSelect";
 import {
   Btn, Card, CheckList, CheckSummaryBadge, MessageThread, Spinner, StatusBadge, Timeline,
@@ -18,18 +20,6 @@ import {
 
 const CATEGORIES = CATEGORY_METAS.map((c) => c.category);
 
-// What the moderator verifies by hand. Unchecked items can be sent to the developer.
-const REVIEW_ITEMS = [
-  { id: "loads", label: "Loads quickly and reaches gameplay without errors" },
-  { id: "controls", label: "Controls work and the goal is clear from “How to play”" },
-  { id: "mobile", label: "Works on phone/tablet sizes (if mobile is selected)" },
-  { id: "pause", label: "Pauses and mutes when the tab is hidden" },
-  { id: "ads", label: "Ads only at natural pauses; no third-party ads or trackers" },
-  { id: "content", label: "Content is appropriate for the selected age groups" },
-  { id: "quality", label: "No debug UI, placeholders, broken text or dead links" },
-  { id: "metadata", label: "Title, description, thumbnail and category are accurate" },
-];
-
 type Action = "approve" | "request-changes" | "reject" | null;
 
 export default function AdminSubmissionReview() {
@@ -37,7 +27,8 @@ export default function AdminSubmissionReview() {
   const [sub, setSub] = useState<Submission | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [reviewChecks, setReviewChecks] = useState<string[]>([]);
+  // Review steps: what the test runs showed, and what the moderator answered
+  const { tests, answers, onProgress, onAnswer } = useReview(sub?.build?.folder);
   const [action, setAction] = useState<Action>(null);
   const [message, setMessage] = useState("");
   const [category, setCategory] = useState("");
@@ -49,6 +40,7 @@ export default function AdminSubmissionReview() {
   const [manualTested, setManualTested] = useState(false);
   const markQaTested = useCallback(() => setQaTested(true), []);
   const actionRef = useRef<HTMLDivElement>(null);
+  const testRef = useRef<HTMLDivElement>(null);
 
   // The action buttons stay visible in the sticky header, so bring the form into view when one is opened
   useEffect(() => {
@@ -66,6 +58,7 @@ export default function AdminSubmissionReview() {
 
   const dev = typeof sub.developer === "object" ? sub.developer : null;
   const game = typeof sub.game === "object" ? sub.game : null;
+  const findings = reviewFindings(sub, tests);
   const reviewable = sub.status === "submitted" || sub.status === "in_review";
   const devTested = !!sub.qa && !!sub.build && sub.qa.buildFolder === sub.build.folder;
 
@@ -87,8 +80,8 @@ export default function AdminSubmissionReview() {
     setAction(a);
     setError("");
     if (a === "request-changes") {
-      const missing = REVIEW_ITEMS.filter((i) => !reviewChecks.includes(i.id));
-      setMessage(missing.length ? `Please fix the following before we can publish:\n${missing.map((i) => `• ${i.label}`).join("\n")}` : "");
+      const problems = problemsOf(findings, answers);
+      setMessage(problems.length ? `Please fix the following before we can publish:\n${problems.map((p) => `• ${p.label}${p.reason && ` (${p.reason})`}`).join("\n")}` : "");
     } else {
       setMessage("");
     }
@@ -103,11 +96,11 @@ export default function AdminSubmissionReview() {
 
   return (
     <div className="space-y-5">
-      {/* Sticky header (desktop): title and moderation actions stay visible while scrolling.
-          Negative margins stretch it over <main>'s padding so content scrolls cleanly under it. */}
+      {/* Sticky header (desktop): title and moderation actions stay visible below the top bar while
+          scrolling. Not while testing the game, which needs that room. */}
       <div
-        className="md:sticky md:-top-8 z-20 md:-mx-8 md:-mt-8 md:px-8 md:pt-8 pb-4 space-y-1"
-        style={{ background: "rgba(255,248,244,0.86)", backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)", borderBottom: "1px solid rgba(22,0,66,0.08)" }}
+        className={`${showTest ? "" : "lg:sticky lg:top-[4.75rem]"} z-20 rounded-2xl p-4 sm:p-5 space-y-1 backdrop-blur-xl`}
+        style={{ background: "rgba(58,28,120,0.8)", border: "1px solid var(--p-card-border)" }}
       >
       <Link href="/submissions" className="inline-flex items-center gap-1.5 text-sm font-bold hover:opacity-80" style={{ color: "var(--p-text-3)" }}><ArrowLeftIcon /> Submissions</Link>
 
@@ -137,7 +130,7 @@ export default function AdminSubmissionReview() {
       {error && <p className="text-sm" style={{ color: "var(--p-red)" }}>{error}</p>}
 
       {action && (
-        <div ref={actionRef} className="scroll-mt-40">
+        <div ref={actionRef} className="scroll-mt-60">
         <Card title={{ approve: game ? "Approve update" : "Approve & publish", "request-changes": "Request changes", reject: "Reject game" }[action]}>
           <div className="space-y-3">
             {action === "approve" && (
@@ -193,12 +186,13 @@ export default function AdminSubmissionReview() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-5 items-start">
-        <div className="space-y-4 min-w-0">
+      {/* Phones: game test, steps, details. Wider: the steps are beside the game. */}
+      <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] lg:grid-rows-[auto_1fr] gap-x-5 gap-y-4 items-start">
           {/* Play / test */}
+          <div ref={testRef} className="min-w-0 scroll-mt-[4.75rem]">
           {sub.build ? (
             showTest ? (
-              <QaTool submission={sub} onTested={markQaTested} />
+              <QaTool submission={sub} onTested={markQaTested} onProgress={onProgress} />
             ) : (
               <Card title="Play & test">
                 <p className="text-sm mb-3" style={{ color: "var(--p-text-3)" }}>
@@ -213,26 +207,31 @@ export default function AdminSubmissionReview() {
           ) : (
             <Card><p className="text-sm" style={{ color: "var(--p-red)" }}>No build uploaded.</p></Card>
           )}
+          </div>
 
-          {/* Moderator checklist */}
-          <Card title="Moderation checklist" right={<span className="text-xs" style={{ color: "var(--p-faint)" }}>{reviewChecks.length}/{REVIEW_ITEMS.length}</span>}>
-            <ul className="space-y-2">
-              {REVIEW_ITEMS.map((item) => (
-                <li key={item.id}>
-                  <label className="flex items-start gap-3 text-sm cursor-pointer rounded-xl px-3 py-2" style={{ background: "var(--p-subtle)", color: "var(--p-text-2)" }}>
-                    <input
-                      type="checkbox"
-                      checked={reviewChecks.includes(item.id)}
-                      onChange={() => setReviewChecks((c) => c.includes(item.id) ? c.filter((x) => x !== item.id) : [...c, item.id])}
-                      className="w-4 h-4 mt-0.5 accent-orange-500 shrink-0"
-                    />
-                    {item.label}
-                  </label>
-                </li>
-              ))}
-            </ul>
-            <p className="text-xs mt-2" style={{ color: "var(--p-faint)" }}>Unchecked items are pre-filled when you request changes.</p>
+        <aside className="min-w-0 space-y-4 lg:col-start-2 lg:row-start-1 lg:row-span-2">
+          <ReviewChecklist
+            findings={findings}
+            answers={answers}
+            onAnswer={onAnswer}
+            onOpenTest={sub.build && !showTest ? () => {
+              setShowTest(true);
+              requestAnimationFrame(() => testRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+            } : undefined}
+            onApprove={reviewable ? () => openAction("approve") : undefined}
+            onRequestChanges={reviewable ? () => openAction("request-changes") : undefined}
+          />
+          <Card title="Messages">
+            <MessageThread
+              messages={sub.messages}
+              onSend={async (text) => { setSub(await api.moderateSubmission(sub._id, "messages", { text })); }}
+              placeholder="Message the developer…"
+            />
           </Card>
+          <Card title="History"><Timeline history={sub.history} /></Card>
+        </aside>
+
+        <div className="space-y-4 min-w-0">
 
           {sub.build && (
             <Card
@@ -299,17 +298,6 @@ export default function AdminSubmissionReview() {
             <p className="text-sm whitespace-pre-wrap" style={{ color: "var(--p-text-2)" }}>{sub.instructions || "—"}</p>
           </Card>
         </div>
-
-        <aside className="space-y-4">
-          <Card title="Messages">
-            <MessageThread
-              messages={sub.messages}
-              onSend={async (text) => { setSub(await api.moderateSubmission(sub._id, "messages", { text })); }}
-              placeholder="Message the developer…"
-            />
-          </Card>
-          <Card title="History"><Timeline history={sub.history} /></Card>
-        </aside>
       </div>
     </div>
   );

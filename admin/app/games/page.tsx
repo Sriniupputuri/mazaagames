@@ -74,20 +74,20 @@ export default function AdminGamesPage() {
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between flex-wrap gap-3">
-        <h1 className="text-2xl font-extrabold" style={{ color: "var(--p-text)" }}>Games</h1>
+        <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight">Games</h1>
         <div className="flex items-center gap-3 w-full sm:w-auto">
           <input
             type="text"
             placeholder="Search by title or tag..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="px-4 py-2.5 rounded-xl text-sm outline-none flex-1 sm:w-56 sm:flex-initial"
+            className="h-11 px-5 rounded-full text-sm outline-none flex-1 min-w-0 sm:w-56 sm:flex-initial"
             style={{ background: "var(--p-field)", border: "1px solid var(--p-input-border)", color: "var(--p-input-text)" }}
           />
           <button
             onClick={openAdd}
-            className="px-5 py-2.5 rounded-xl text-sm font-bold text-white cursor-pointer transition-all hover:-translate-y-0.5 whitespace-nowrap"
-            style={{ background: "linear-gradient(135deg,#ff9800,#ff2975)" }}
+            className="h-11 px-5 rounded-full text-sm font-extrabold cursor-pointer transition hover:brightness-110 whitespace-nowrap"
+            style={{ background: "#ff9800", color: "#160042" }}
           >
             + Add Game
           </button>

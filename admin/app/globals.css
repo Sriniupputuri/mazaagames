@@ -1,1 +1,37 @@
 @import "@mazaa/shared/styles/globals.css";
+
+/* Thin, quiet scrollbars, as on the other two sites */
+html::-webkit-scrollbar, body::-webkit-scrollbar { width: 3px; }
+html::-webkit-scrollbar-track, body::-webkit-scrollbar-track { background: #421b66; }
+html::-webkit-scrollbar-thumb, body::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.3); }
+html::-webkit-scrollbar-thumb:hover, body::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.55); }
+.dev-studio .modal-scroll, .dev-studio .overflow-x-auto { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.3) transparent; }
+.dev-studio .admin-nav { scrollbar-width: none; }
+
+/* These boxes already show focus with an orange border */
+.dev-studio .glass-field:focus-visible { outline: none; }
+
+/* Login page: wall of game covers (components/CoverWall.tsx) */
+.cover-wall {
+  animation: cover-in 1.2s ease-out both;
+  /* Strong at the sides, faint behind the card and at the very edges */
+  mask-image: radial-gradient(ellipse 34rem 32rem at center, rgb(0 0 0 / 0.25) 35%, rgb(0 0 0 / 0.8) 100%);
+}
+.cover-column {
+  animation: cover-drift 60s linear infinite;
+  will-change: transform;
+}
+.cover-column.is-down {
+  animation-direction: reverse;
+}
+@keyframes cover-in {
+  from { opacity: 0; }
+}
+@keyframes cover-drift {
+  /* Half the column each loop, around the middle: covers are always above and below the screen */
+  from { transform: translateY(25%); }
+  to { transform: translateY(-25%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cover-wall, .cover-column { animation: none; }
+}

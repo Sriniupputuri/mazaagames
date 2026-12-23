@@ -8,6 +8,7 @@ import { api } from "@mazaa/shared/lib/api";
 import { isHostedGame, liveGameUrl } from "@mazaa/shared/lib/gameUrls";
 import FavoriteButton from "@/components/FavoriteButton";
 import LikeDislikeButtons from "@/components/LikeDislikeButtons";
+import usePlayTime from "@/components/usePlayTime";
 
 interface GamePlayerProps {
   game: Game;
@@ -114,6 +115,7 @@ export default function GamePlayer({ game, hottest = false, onPlay }: GamePlayer
   // Games uploaded to Mazaa (our server or the R2 CDN) carry a small error reporter.
   // It tells us when the game really finished loading, and about errors players hit.
   const gameId = game._id ?? game.id;
+  const startPlay = usePlayTime(gameId, started && loaded && !loadFailed && !error);
   const isHosted = isHostedGame(game.embedUrl);
   const iframeSrc = isHosted ? liveGameUrl(game.embedUrl) : game.embedUrl;
 
@@ -205,6 +207,7 @@ export default function GamePlayer({ game, hottest = false, onPlay }: GamePlayer
 
   const play = () => {
     setStarted(true);
+    startPlay();
     onPlay?.();
   };
 

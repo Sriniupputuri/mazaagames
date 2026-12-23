@@ -1,28 +1,37 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { siteUrl } from "@mazaa/shared/lib/urls";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { Icon } from "@iconify/react";
 import { useAuth } from "@mazaa/shared/contexts/AuthContext";
+import { siteUrl } from "@mazaa/shared/lib/urls";
+import Avatar from "@mazaa/shared/components/Avatar";
+import IconDialog from "@mazaa/shared/components/IconDialog";
+import { Spinner } from "@mazaa/shared/components/dev/ui";
+
+/*
+ * Frame of every admin page, built like the other two sites: the developer portal's glass top bar,
+ * and the player site's icon sidebar (GenreNav), which opens on hover. On phones and tablets the
+ * sidebar is a swipeable bar under the top bar.
+ */
 
 const NAV = [
-  { href: "/", label: "Dashboard", icon: "M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" },
-  { href: "/submissions", label: "Submissions", icon: "M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" },
-  { href: "/games", label: "Games", icon: "M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" },
-  { href: "/issues", label: "Issues", icon: "M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" },
-  { href: "/categories", label: "Categories", icon: "M4 6h16M4 12h16M4 18h7" },
-  { href: "/users", label: "Users", icon: "M17 20h5v-2a4 4 0 00-3-3.87M9 20H4v-2a4 4 0 013-3.87m6-4a4 4 0 10-8 0 4 4 0 008 0zm6 0a4 4 0 10-8 0 4 4 0 008 0z" },
+  { href: "/", label: "Dashboard", icon: "fluent-emoji:house" },
+  { href: "/submissions", label: "Submissions", icon: "fluent-emoji:clipboard" },
+  { href: "/games", label: "Games", icon: "fluent-emoji:video-game" },
+  { href: "/issues", label: "Issues", icon: "fluent-emoji:warning" },
+  { href: "/categories", label: "Categories", icon: "fluent-emoji:card-index-dividers" },
+  { href: "/earnings", label: "Earnings", icon: "fluent-emoji:money-bag" },
+  { href: "/users", label: "Users", icon: "fluent-emoji:identification-card" },
 ];
 
 export default function AdminShell({ children }: { children: React.ReactNode }) {
-  const { user, loading, logout } = useAuth();
+  const { user, loading } = useAuth();
   const pathname = usePathname();
   const router = useRouter();
   const isLoginPage = pathname === "/login";
   const isAdmin = !!user && user.role === "admin";
-  const [navOpen, setNavOpen] = useState(false);
-  const mainRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     if (loading) return;
@@ -33,154 +42,145 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
     }
   }, [loading, isAdmin, isLoginPage, router]);
 
-  // Close the mobile drawer whenever the route changes
-  useEffect(() => { setNavOpen(false); }, [pathname]);
-
-  // <main> is its own scroll container on desktop, so start each page at the top
-  useEffect(() => { mainRef.current?.scrollTo({ top: 0 }); }, [pathname]);
-
   if (isLoginPage) return <>{children}</>;
 
-  if (loading || !isAdmin) {
-    return (
-      <div className="min-h-screen flex items-center justify-center" style={{ background: "var(--p-bg)" }}>
-        <div
-          className="w-10 h-10 rounded-full border-4 animate-spin"
-          style={{ borderColor: "var(--p-subtle-2)", borderTopColor: "#ff9800" }}
-        />
-      </div>
-    );
-  }
-
-  const sidebarContent = (
-    <>
-      <div className="px-2 py-3 mb-2">
-<p className="flex items-center gap-2 font-extrabold text-lg tracking-tight">
-          <span>🎮</span><span className="gradient-text">Mazaa Games</span>
-        </p>
-        <p className="text-xs mt-0.5 font-extrabold uppercase tracking-widest" style={{ color: "#ff9800" }}>Admin</p>
-      </div>
-
-      <a
-        href={siteUrl("/")}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="flex items-center gap-3 px-3 py-2.5 mb-2 rounded-xl text-sm font-bold transition-all hover:opacity-80"
-        style={{ background: "rgba(255,152,0,0.12)", color: "#ff9800", border: "1px solid rgba(255,152,0,0.3)" }}
-      >
-        <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-        </svg>
-        View Portal
-      </a>
-
-      {NAV.map((item) => {
-        const active = item.href === "/" ? pathname === item.href : pathname.startsWith(item.href);
-        return (
-          <Link
-            key={item.href}
-            href={item.href}
-            className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-bold transition-all"
-            style={{
-              background: active ? "linear-gradient(135deg,#ff9800,#ff2975)" : "transparent",
-              color: active ? "#fff" : "var(--p-text-3)",
-            }}
-          >
-            <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={item.icon} />
-            </svg>
-            {item.label}
-          </Link>
-        );
-      })}
-
-      <div className="mt-auto pt-4" style={{ borderTop: "1px solid var(--p-card-border)" }}>
-        <p className="px-3 text-xs font-semibold truncate" style={{ color: "var(--p-text-4)" }}>
-          {user.username} ({user.email})
-        </p>
-        <button
-          onClick={() => { logout(); router.replace("/login"); }}
-          className="w-full mt-2 flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-bold transition-all cursor-pointer hover:opacity-80"
-          style={{ color: "var(--p-red)" }}
-        >
-          <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-          </svg>
-          Sign out
-        </button>
-      </div>
-    </>
-  );
+  if (loading || !isAdmin) return <div className="min-h-dvh flex items-center justify-center"><Spinner /></div>;
 
   return (
-    // On md+ the layout is locked to the viewport: the sidebar stays fixed and
-    // only <main> scrolls. On mobile the page scrolls normally (sidebar is a drawer).
-    <div className="min-h-screen md:h-screen md:flex md:overflow-hidden" style={{ background: "var(--p-bg)" }}>
-      {/* Mobile top bar — hidden on md+ where the sidebar is always visible */}
-      <div
-        className="panel-dark panel-glass md:hidden flex items-center justify-between px-4 py-3 sticky top-0 z-30"
-        style={{ borderBottom: "1px solid var(--p-card-border)" }}
+    <div className="min-h-dvh">
+      <header
+        className="sticky top-0 z-40 h-16 px-4 lg:px-6 flex items-center gap-3 backdrop-blur-xl"
+        style={{ background: "rgba(42,18,89,0.72)", borderBottom: "1px solid var(--p-card-border)" }}
       >
-        <div>
-<p className="flex items-center gap-2 font-extrabold text-base tracking-tight">
-            <span>🎮</span><span className="gradient-text">Mazaa Games</span>
-          </p>
-          <p className="text-[10px] font-extrabold uppercase tracking-widest" style={{ color: "#ff9800" }}>Admin</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <a
-            href={siteUrl("/")}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="p-2 rounded-lg cursor-pointer"
-            style={{ background: "rgba(255,152,0,0.12)", color: "#ff9800" }}
-            aria-label="View portal"
-            title="View Portal"
-          >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-            </svg>
+        <Link href="/" aria-label="Mazaa Games admin" className="flex flex-col shrink-0 w-32">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/brand/mazaa-games-full-logo.gif" alt="Mazaa Games" width={1500} height={500} draggable={false} className="w-full h-auto select-none" />
+          <span className="self-end pr-2 -mt-1 text-xs leading-tight font-extrabold">Admin</span>
+        </Link>
+        <a
+          href={siteUrl("/")}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="hidden sm:inline-flex ml-auto items-center gap-1.5 px-4 py-2 rounded-full text-sm font-bold transition-colors hover:bg-white/10"
+          style={{ color: "var(--p-text-2)" }}
+        >
+          Mazaa site <Icon icon="lucide:arrow-up-right" width={15} aria-hidden />
+        </a>
+        <div className="ml-auto sm:ml-0"><AccountMenu /></div>
+      </header>
+
+      <div className="lg:flex">
+        <Sidebar pathname={pathname} />
+        <main className="flex-1 min-w-0 px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
+          <div className="max-w-[100rem] mx-auto">{children}</div>
+        </main>
+      </div>
+    </div>
+  );
+}
+
+function Sidebar({ pathname }: { pathname: string }) {
+  const navRef = useRef<HTMLElement>(null);
+
+  // Phones: keep the open page's button in view inside the bar, also after the icons have loaded
+  // and made the bar longer
+  useEffect(() => {
+    const nav = navRef.current;
+    if (!nav?.firstElementChild) return;
+    const centre = () => {
+      const link = nav.querySelector('[aria-current="page"]')?.getBoundingClientRect();
+      const n = nav.getBoundingClientRect();
+      if (link) nav.scrollBy({ left: link.left + link.width / 2 - (n.left + n.width / 2) });
+    };
+    const observer = new ResizeObserver(centre);
+    observer.observe(nav.firstElementChild);
+    return () => observer.disconnect();
+  }, [pathname]);
+
+  return (
+    // Keeps the closed sidebar's width in the page, so opening it slides over the content
+    <div className="sticky top-16 z-30 shrink-0 w-full lg:w-[4.5rem] lg:h-[calc(100dvh-4rem)] lg:self-start lg:py-3 lg:pl-3">
+      <nav
+        ref={navRef}
+        aria-label="Admin pages"
+        className="group admin-nav w-full lg:h-full lg:w-[3.75rem] lg:hover:w-60 lg:has-[:focus-visible]:w-60 lg:hover:shadow-2xl bg-[rgba(42,18,89,0.85)] lg:bg-white/[0.07] lg:hover:bg-[rgba(58,28,120,0.85)] lg:has-[:focus-visible]:bg-[rgba(58,28,120,0.85)] backdrop-blur-xl lg:rounded-2xl lg:border lg:border-white/10 lg:transition-[width,background-color] lg:duration-200 motion-reduce:transition-none overflow-x-auto lg:overflow-x-hidden lg:overflow-y-auto overscroll-contain"
+      >
+        <ul className="flex lg:flex-col gap-2 lg:gap-1 w-max lg:w-full px-4 sm:px-6 lg:px-[0.3125rem] py-2 lg:py-3">
+          {NAV.map((item) => {
+            const on = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+            return (
+              <li key={item.href}>
+                <Link
+                  href={item.href}
+                  aria-current={on ? "page" : undefined}
+                  aria-label={item.label}
+                  className={`flex items-center gap-2 lg:gap-3 lg:w-full min-h-11 lg:min-h-12 px-4 lg:pl-2 lg:pr-2 lg:overflow-hidden rounded-full lg:rounded-xl whitespace-nowrap text-sm font-bold transition-colors focus-visible:-outline-offset-2 ${
+                    on ? "text-white" : "text-white/75 hover:text-white bg-white/5 lg:bg-transparent hover:bg-white/10"
+                  }`}
+                  style={on ? { background: "rgba(255,152,0,0.25)", boxShadow: "inset 0 0 0 1px rgba(255,152,0,0.8)" } : undefined}
+                >
+                  <Icon icon={item.icon} className="shrink-0 w-6 h-6 lg:w-8 lg:h-8" aria-hidden />
+                  <span className="lg:opacity-0 group-hover:opacity-100 group-has-[:focus-visible]:opacity-100 transition-opacity duration-200">{item.label}</span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+    </div>
+  );
+}
+
+function AccountMenu() {
+  const { user, logout } = useAuth();
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [picking, setPicking] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("mousedown", close); document.removeEventListener("keydown", esc); };
+  }, [open]);
+
+  if (!user) return null;
+  const item = "w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-semibold cursor-pointer hover:bg-white/10";
+
+  return (
+    <div ref={ref} className="relative">
+      <button
+        onClick={() => setOpen((o) => !o)}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label="Your account"
+        className="flex items-center gap-3 h-11 pl-1 sm:pl-3 pr-1 rounded-full cursor-pointer transition-colors hover:bg-white/10"
+      >
+        <span className="hidden sm:block text-sm font-semibold max-w-40 truncate" style={{ color: "var(--p-text-2)" }}>{user.username}</span>
+        <Avatar id={user.avatar} name={user.username} className="w-9 h-9 text-sm" />
+      </button>
+      {open && (
+        <div role="menu" className="absolute right-0 mt-2 w-60 rounded-2xl p-1.5 shadow-2xl" style={{ background: "var(--p-menu)", border: "1px solid var(--p-card-border)" }}>
+          <div className="px-3 py-2.5">
+            <p className="text-sm font-bold truncate">{user.username}</p>
+            <p className="text-xs truncate" style={{ color: "var(--p-text-3)" }}>{user.email}</p>
+          </div>
+          <div className="h-px my-1" style={{ background: "var(--p-card-border)" }} />
+          <a href={siteUrl("/")} target="_blank" rel="noopener noreferrer" role="menuitem" className={`${item} sm:hidden`} style={{ color: "var(--p-text-2)" }}>
+            <Icon icon="lucide:arrow-up-right" width={16} aria-hidden /> Mazaa site
           </a>
-          <button
-            onClick={() => setNavOpen(true)}
-            className="p-2 rounded-lg cursor-pointer"
-            style={{ background: "var(--p-subtle)", color: "var(--p-text)" }}
-            aria-label="Open menu"
-          >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-            </svg>
+          <button onClick={() => { setOpen(false); setPicking(true); }} role="menuitem" className={item} style={{ color: "var(--p-text-2)" }}>
+            <Icon icon="lucide:smile" width={16} aria-hidden /> Change profile icon
+          </button>
+          <button onClick={() => { logout(); router.replace("/login"); }} role="menuitem" className={item} style={{ color: "var(--p-red)" }}>
+            <Icon icon="lucide:log-out" width={16} aria-hidden /> Sign out
           </button>
         </div>
-      </div>
-
-      {/* Mobile drawer backdrop */}
-      {navOpen && (
-        <div
-          className="md:hidden fixed inset-0 z-40"
-          style={{ background: "rgba(22,0,66,0.45)" }}
-          onClick={() => setNavOpen(false)}
-        />
       )}
-
-      {/* Sidebar — slide-in drawer on mobile, static column on md+ */}
-      <aside
-        className="panel-dark panel-glass md:hidden fixed inset-y-0 left-0 z-50 w-64 flex flex-col p-4 gap-1 transition-transform duration-200 overflow-y-auto modal-scroll"
-        style={{
-          borderRight: "1px solid var(--p-card-border)",
-          transform: navOpen ? "translateX(0)" : "translateX(-100%)",
-        }}
-      >
-        {sidebarContent}
-      </aside>
-      <aside
-        className="panel-dark panel-glass hidden md:flex md:w-56 md:shrink-0 md:h-full md:overflow-y-auto modal-scroll flex-col p-4 gap-1"
-        style={{ borderRight: "1px solid var(--p-card-border)" }}
-      >
-        {sidebarContent}
-      </aside>
-
-      <main ref={mainRef} className="flex-1 min-w-0 md:h-full p-4 sm:p-6 md:p-8 md:overflow-y-auto modal-scroll">{children}</main>
+      {picking && <IconDialog onClose={() => setPicking(false)} />}
     </div>
   );
 }
