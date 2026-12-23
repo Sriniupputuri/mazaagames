@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@mazaa/shared/contexts/AuthContext";
-import AuthCard from "@mazaa/shared/components/AuthCard";
+import SignInCard from "@/components/SignInCard";
 import ExitButton from "@/components/ExitButton";
 import ScrollLogo from "@/components/ScrollLogo";
 import Footer from "@/components/Footer";
@@ -32,7 +32,7 @@ export default function LoginPage() {
               style={{ borderColor: "rgba(0,0,0,0.08)", borderTopColor: "#ff9800" }}
             />
           ) : (
-            <AuthCard />
+            <div className="w-full max-w-[30.5rem]"><SignInCard /></div>
           )}
         </main>
 

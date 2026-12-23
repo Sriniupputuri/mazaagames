@@ -69,15 +69,15 @@ export default function LikeDislikeButtons({ gameId, initialLikes, initialDislik
           disabled={loading}
           onClick={() => react("like")}
           className="flex items-center gap-1 sm:gap-1.5 transition-colors cursor-pointer disabled:cursor-not-allowed"
-          style={{ color: liked ? "#3b82f6" : "#64748b" }}
+          style={{ color: liked ? "#3b82f6" : "rgba(255,255,255,0.85)" }}
           onMouseEnter={e => { if (!liked) e.currentTarget.style.color = "#3b82f6"; }}
-          onMouseLeave={e => { if (!liked) e.currentTarget.style.color = "#64748b"; }}
+          onMouseLeave={e => { if (!liked) e.currentTarget.style.color = "rgba(255,255,255,0.85)"; }}
         >
-          <svg className="w-4 h-4 sm:w-5 sm:h-5 lg:w-4 lg:h-4 xl:w-5 xl:h-5" fill={liked ? "currentColor" : "none"} stroke="currentColor" viewBox="0 0 24 24">
+          <svg className="w-5 h-5" fill={liked ? "currentColor" : "none"} stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5}
               d="M14 10h4.764a2 2 0 011.789 2.894l-3.5 7A2 2 0 0115.263 21h-4.017c-.163 0-.326-.02-.485-.06L7 20m7-10V5a2 2 0 00-2-2h-.095c-.5 0-.905.405-.905.905 0 .714-.211 1.412-.608 2.006L7 11v9m7-10h-2M7 20H5a2 2 0 01-2-2v-6a2 2 0 012-2h2.5" />
           </svg>
-          <span className="text-[10px] sm:text-xs lg:text-[10px] xl:text-xs font-bold">{formatCount(likes)}</span>
+          <span className="text-sm font-bold">{formatCount(likes)}</span>
         </button>
         {promptFor === "like" && <LoginTooltip onLogin={openLogin} onDismiss={() => setPromptFor(null)} />}
       </div>
@@ -88,15 +88,15 @@ export default function LikeDislikeButtons({ gameId, initialLikes, initialDislik
           disabled={loading}
           onClick={() => react("dislike")}
           className="flex items-center gap-1 sm:gap-1.5 transition-colors cursor-pointer disabled:cursor-not-allowed"
-          style={{ color: disliked ? "#ef4444" : "#64748b" }}
+          style={{ color: disliked ? "#ef4444" : "rgba(255,255,255,0.85)" }}
           onMouseEnter={e => { if (!disliked) e.currentTarget.style.color = "#ef4444"; }}
-          onMouseLeave={e => { if (!disliked) e.currentTarget.style.color = "#64748b"; }}
+          onMouseLeave={e => { if (!disliked) e.currentTarget.style.color = "rgba(255,255,255,0.85)"; }}
         >
-          <svg className="w-4 h-4 sm:w-5 sm:h-5 lg:w-4 lg:h-4 xl:w-5 xl:h-5" fill={disliked ? "currentColor" : "none"} stroke="currentColor" viewBox="0 0 24 24">
+          <svg className="w-5 h-5" fill={disliked ? "currentColor" : "none"} stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5}
               d="M10 14H5.236a2 2 0 01-1.789-2.894l3.5-7A2 2 0 018.736 3h4.018c.163 0 .326.02.485.06L17 4m-7 10v2a2 2 0 002 2h.095c.5 0 .905-.405.905-.905 0-.714.211-1.412.608-2.006L17 13V4m-7 10h2m5-10h2a2 2 0 012 2v6a2 2 0 01-2 2h-2.5" />
           </svg>
-          <span className="text-[10px] sm:text-xs lg:text-[10px] xl:text-xs font-bold">{formatCount(dislikes)}</span>
+          <span className="text-sm font-bold">{formatCount(dislikes)}</span>
         </button>
         {promptFor === "dislike" && <LoginTooltip onLogin={openLogin} onDismiss={() => setPromptFor(null)} />}
       </div>
@@ -118,12 +118,12 @@ function LoginTooltip({ onLogin, onDismiss }: { onLogin: () => void; onDismiss: 
       >
         ×
       </button>
-      <p className="text-[11px] font-medium mb-2" style={{ color: "#e2e8f0" }}>
+      <p className="text-[0.6875rem] font-medium mb-2" style={{ color: "#e2e8f0" }}>
         Log in to rate this game
       </p>
       <button
         onClick={onLogin}
-        className="w-full py-1.5 rounded-lg text-[11px] font-semibold text-white cursor-pointer"
+        className="w-full py-1.5 rounded-lg text-[0.6875rem] font-semibold text-white cursor-pointer"
         style={{ background: "linear-gradient(135deg,#ff9800,#ff2975)" }}
       >
         Log in

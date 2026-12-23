@@ -8,12 +8,11 @@ const nextConfig: NextConfig = {
   // Shared code lives in ../shared as TypeScript source, so Next.js compiles it with this app
   transpilePackages: ["@mazaa/shared"],
 
-  // The old all-games page was removed: the home page lists every game now
-  // (old links like /games?category=Racing keep their genre).
+  // The developer portal and admin panel are separate apps now; send old links there
   async redirects() {
     return [
+      // The games list is the home page now; keep old links working (their ?category=… is passed on)
       { source: "/games", destination: "/", permanent: false },
-      // The developer portal and admin panel are separate apps now; send old links there
       { source: "/developer", destination: `${DEVELOPER_URL}/`, permanent: false },
       { source: "/developer/:path*", destination: `${DEVELOPER_URL}/:path*`, permanent: false },
       { source: "/admin", destination: `${ADMIN_URL}/`, permanent: false },

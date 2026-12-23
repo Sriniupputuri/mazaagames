@@ -1,13 +1,11 @@
 import GameCard from "./GameCard";
-import LogoCardFixed from "./LogoCardFixed";
 import { Game } from "@mazaa/shared/types";
 
 interface GameGridProps {
   games: Game[];
   loading?: boolean;
-  showLogo?: boolean;
-  onSearch?: (q: string) => void;
-  searchQuery?: string;
+  /** Every tile the same size, in plain rows. Otherwise tiles are sized by popularity. */
+  uniform?: boolean;
   activeLabel?: string;
 }
 
@@ -31,8 +29,8 @@ function spanClass(size: 1 | 2 | 3): string {
   }
 }
 
-const SKELETONS: Array<"logo" | 1 | 2 | 3> = [
-  "logo", 3, 1, 1, 2, 2, 1, 1, 3, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 1,
+const SKELETONS: Array<1 | 2 | 3> = [
+  3, 1, 1, 2, 2, 1, 1, 3, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 1,
 ];
 
 function SkeletonCard({ size }: { size: 1 | 2 | 3 }) {
@@ -45,37 +43,29 @@ function SkeletonCard({ size }: { size: 1 | 2 | 3 }) {
 }
 
 
+// Fills the page width: 8 games a row on a desktop, 3 on a phone.
+const UNIFORM_GRID =
+  "grid gap-2 sm:gap-3 lg:gap-4 grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8";
+
 export default function GameGrid({
   games,
   loading = false,
-  showLogo = false,
-  onSearch,
-  searchQuery,
+  uniform = false,
   activeLabel,
 }: GameGridProps) {
-  const sorted = loading ? [] : games;
+  const gridClass = uniform ? UNIFORM_GRID : "game-grid";
 
-  if (loading && !searchQuery) {
+  if (loading) {
     return (
-      <div className="game-grid">
-        {SKELETONS.map((s, i) =>
-          s === "logo" ? (
-            showLogo ? (
-              <div
-                key="logo-skel"
-                className="col-span-2 row-span-2 rounded-2xl animate-pulse"
-                style={{ background: "rgba(0,0,0,0.25)", minHeight: "80px" }}
-              />
-            ) : null
-          ) : (
-            <SkeletonCard key={i} size={s} />
-          )
-        )}
+      <div className={gridClass}>
+        {SKELETONS.map((s, i) => (
+          <SkeletonCard key={i} size={uniform ? 1 : s} />
+        ))}
       </div>
     );
   }
 
-  if (!showLogo && games.length === 0) {
+  if (!activeLabel && games.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-24 gap-4">
         <span className="text-6xl">🔍</span>
@@ -85,13 +75,9 @@ export default function GameGrid({
     );
   }
 
-  const logoCell = showLogo ? (
-    <LogoCardFixed onSearch={onSearch} searchQuery={searchQuery} />
-  ) : null;
-
-  const labelCell = showLogo && activeLabel ? (
+  const labelCell = activeLabel ? (
     <div
-      className="col-span-5 row-span-2 rounded-2xl flex items-center justify-center"
+      className="col-span-2 min-h-16 rounded-2xl flex items-center justify-center"
       style={{
         background: "rgba(255,255,255,0.92)",
         boxShadow: "0 4px 24px rgba(0,0,0,0.10)",
@@ -101,7 +87,7 @@ export default function GameGrid({
         className="font-extrabold text-center px-4 leading-tight"
         style={{
           color: "#160042",
-          fontSize: "clamp(10px, 1.2vw, 16px)",
+          fontSize: "clamp(0.625rem, 1.2vw, 1rem)",
         }}
       >
         {activeLabel}
@@ -109,31 +95,29 @@ export default function GameGrid({
     </div>
   ) : null;
 
-  if (showLogo && games.length === 0) {
+  if (games.length === 0) {
     return (
-      <div className="game-grid">
-        {logoCell}
+      <div className={gridClass}>
         {labelCell}
-        <div className="col-span-6 flex flex-col items-center justify-center py-20 gap-4">
+        <div className="col-span-full flex flex-col items-center justify-center py-20 gap-4">
           <span className="text-6xl">🔍</span>
           <p className="text-xl font-bold text-white drop-shadow">No games found</p>
-          <p className="text-white/70 font-medium">Try a different search or category</p>
+          <p className="text-white/70 font-medium">Try a different category</p>
         </div>
       </div>
     );
   }
 
-  const sizeByKey = rankSizes(sorted);
+  const sizeByKey = uniform ? null : rankSizes(games);
 
   return (
-    <div className="game-grid">
-      {logoCell}
+    <div className={gridClass}>
       {labelCell}
-      {sorted.map((game) => {
-        const size = sizeByKey.get(game._id ?? game.slug) ?? 1;
+      {games.map((game) => {
+        const size = sizeByKey?.get(game._id ?? game.slug) ?? 1;
         return (
           <div key={game._id ?? game.slug} className={`aspect-square ${spanClass(size)}`}>
-            <GameCard game={game} size={size} />
+            <GameCard game={game} size={uniform ? 3 : size} />
           </div>
         );
       })}

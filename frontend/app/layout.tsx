@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { Nunito } from "next/font/google";
-import Script from "next/script";
 import { AuthProvider } from "@mazaa/shared/contexts/AuthContext";
 import AnimatedBackground from "@mazaa/shared/components/AnimatedBackground";
-import GlobalLogoCard from "@/components/GlobalLogoCard";
 import "./globals.css";
+import { AuthModalHost } from "@/components/AuthModal";
+import PageScrollbar from "@/components/PageScrollbar";
 
 const ADSENSE_CLIENT_ID = process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID;
 
@@ -32,20 +32,24 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" className={`h-full ${nunito.variable}`}>
-      <body className={`min-h-full flex flex-col antialiased ${nunito.className}`}>
+      <head>
+        {/* AdSense: the exact tag from AdSense, written into <head> in the page's HTML
+            (not added later by JavaScript), so Google's site check can find it. */}
         {ADSENSE_CLIENT_ID && (
-          <Script
+          <script
             async
-            strategy="afterInteractive"
             src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT_ID}`}
             crossOrigin="anonymous"
           />
         )}
+      </head>
+      <body className={`min-h-full flex flex-col antialiased ${nunito.className}`}>
+        <PageScrollbar />
         {/* Fixed animated background — rendered on every page */}
         <AnimatedBackground />
         <AuthProvider>
-          <GlobalLogoCard />
           {children}
+          <AuthModalHost />
         </AuthProvider>
       </body>
     </html>

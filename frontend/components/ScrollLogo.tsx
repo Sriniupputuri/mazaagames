@@ -32,9 +32,11 @@ type Geo = { w0: number; x0: number; y0: number; endX: number; endY: number; end
 function measure(): Geo {
   const vw = window.innerWidth;
   const md = vw >= 768;
-  const w0 = Math.min(520, vw * 0.72);
+  // 1 normally; more once the page stops shrinking on zoom-out (see globals.css)
+  const k = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16;
+  const w0 = Math.min(520 * k, vw * 0.72);
   // The small M lines up with the close button on the other side (top-5 right-5 / md:top-6 right-8)
-  return { w0, x0: (vw - w0) / 2, y0: md ? 32 : 24, endX: md ? 28 : 16, endY: md ? 14 : 16, endH: md ? 64 : 52 };
+  return { w0, x0: (vw - w0) / 2, y0: (md ? 32 : 24) * k, endX: (md ? 28 : 16) * k, endY: (md ? 14 : 16) * k, endH: (md ? 64 : 52) * k };
 }
 
 const ease = (t: number) => 1 - Math.pow(1 - t, 3);
@@ -107,7 +109,7 @@ export default function ScrollLogo() {
         href="/"
         aria-label="Mazaa Games home"
         className="fixed left-0 top-0 z-20 block origin-top-left will-change-transform"
-        style={{ width: "min(520px, 72vw)", visibility: "hidden" }}
+        style={{ width: "min(32.5rem, 72vw)", visibility: "hidden" }}
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img

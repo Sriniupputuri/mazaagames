@@ -17,6 +17,8 @@ export interface CategoryItem {
 }
 
 interface Props {
+  featured: CategoryItem[];
+  regular: CategoryItem[];
   onSelect: (filter: CategoryFilter | null, label: string) => void;
   activeLabel?: string;
 }
@@ -36,7 +38,7 @@ const FALLBACK_REGULAR: CategoryItem[] = [
   { icon: "fluent-emoji:boxing-glove",       label: "Fighting Games",   filter: { type: "tag",      value: "fighting" } },
   { icon: "fluent-emoji:joystick",           label: "Arcade Games",     filter: { type: "category", value: "Arcade" } },
   { icon: "fluent-emoji:game-die",           label: "Strategy Games",   filter: { type: "category", value: "Strategy" } },
-  { icon: "fluent-emoji:zombie",             label: "Zombie Games",     filter: { type: "tag",      value: "zombie" } },
+  { icon: "fluent-emoji:man-zombie",         label: "Zombie Games",     filter: { type: "tag",      value: "zombie" } },
   { icon: "fluent-emoji:ninja",              label: "Stickman Games",   filter: { type: "tag",      value: "stickman" } },
   { icon: "fluent-emoji:people-hugging",     label: "2 Player Games",   filter: { type: "tag",      value: "1v1" } },
   { icon: "fluent-emoji:chequered-flag",     label: "Racing Games",     filter: { type: "category", value: "Racing" } },
@@ -78,12 +80,12 @@ function FeaturedCard({ item, active, onSelect }: {
           ? "2px solid rgba(255,152,0,0.8)"
           : "1px solid rgba(0,0,0,0.08)",
         boxShadow: active ? "0 0 20px rgba(255,152,0,0.25)" : undefined,
-        minHeight: 140,
+        minHeight: "8.75rem",
       }}
     >
-      <Icon icon={item.icon} width={80} height={80} />
+      <Icon icon={item.icon} width="5rem" height="5rem" />
       <span
-        className="text-[11px] font-extrabold tracking-wider text-center leading-tight uppercase"
+        className="text-[0.6875rem] font-extrabold tracking-wider text-center leading-tight uppercase"
         style={{ color: active ? "#e65100" : "#160042" }}
       >
         {item.label}
@@ -112,10 +114,10 @@ function RegularCard({ item, active, onSelect }: {
       }}
     >
       <div className="shrink-0">
-        <Icon icon={item.icon} width={52} height={52} />
+        <Icon icon={item.icon} width="3.25rem" height="3.25rem" />
       </div>
       <span
-        className="text-[11px] font-extrabold tracking-wider leading-tight uppercase"
+        className="text-[0.6875rem] font-extrabold tracking-wider leading-tight uppercase"
         style={{ color: active ? "#e65100" : "#160042" }}
       >
         {item.label}
@@ -127,7 +129,8 @@ function RegularCard({ item, active, onSelect }: {
 /** Every fallback genre, featured first, for places that show them all in one list. */
 export const FALLBACK_CATEGORIES: CategoryItem[] = [...FALLBACK_FEATURED, ...FALLBACK_REGULAR];
 
-export default function CategorySection({ onSelect, activeLabel = "" }: Props) {
+/** The genres set up in the admin panel (the fallback list until they load). */
+export function useCategories() {
   const [featured, setFeatured] = useState<CategoryItem[]>(FALLBACK_FEATURED);
   const [regular, setRegular] = useState<CategoryItem[]>(FALLBACK_REGULAR);
 
@@ -142,9 +145,13 @@ export default function CategorySection({ onSelect, activeLabel = "" }: Props) {
       .catch(() => {}); // keep fallback if the API is unreachable
   }, []);
 
+  return { featured, regular };
+}
+
+export default function CategorySection({ featured, regular, onSelect, activeLabel = "" }: Props) {
   return (
-    <section className="w-full px-4 md:px-10 lg:px-16 xl:px-20 py-8">
-      <div className="max-w-screen-2xl mx-auto space-y-6">
+    <section className="w-full px-4 md:px-6 lg:px-8 py-8">
+      <div className="space-y-6">
 
         {/* Featured row — large square cards */}
         <div className="grid grid-cols-3 sm:grid-cols-6 gap-3">

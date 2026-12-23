@@ -306,9 +306,9 @@ Base: `NEXT_PUBLIC_API_URL` (e.g. `http://localhost:5000`). 🔒 = needs a login
 ### Public pages (`frontend/app/`)
 | Route | What it is |
 |---|---|
-| `/` | **Home = "bubbles" page.** Games float as bubbles (`BubbleField`). A logo/counter bubble sits at the bottom with a **rotary-phone-style dial** around it (`BubbleActions` → `RotaryDial`): Search, Genres (a second outer ring), Profile, About and so on. The dial opens pop-up panels (`DialPopup` + `DialPanels`) with a circle-reveal Motion animation instead of navigating. The ad box is `HomeAd` (a corner box on wide screens, a top banner on narrow ones); bubbles flow around it. |
-| `/bubbles` | Redirects to `/` (old link) |
-| `/games` | Full catalogue with category/tag filters and search (`?category=`) |
+| `/` | **Home = the full catalogue.** Navbar with search, genre sidebar, Top 10, a row per genre, all games. Links can open it on a genre or a search (`?category=`, `?tag=`, `?search=`) |
+| `/bubbles` | **"Bubbles" page** (the old home page). Games float as bubbles (`BubbleField`). A logo/counter bubble sits at the bottom with a **rotary-phone-style dial** around it (`BubbleActions` → `RotaryDial`): Search, Genres (a second outer ring), Profile, About and so on. The dial opens pop-up panels (`DialPopup` + `DialPanels`) with a circle-reveal Motion animation instead of navigating. The ad box is `HomeAd` (a corner box on wide screens, a top banner on narrow ones); bubbles flow around it. |
+| `/games` | Redirects to `/` (old link) |
 | `/games/[slug]` | Game page: `GamePlayer` (iframe, load-failure screen, auto issue reporting), info panel, like/dislike, favourite, "Report a problem" |
 | `/login`, `/profile` | Auth and the user profile (favourites, history) |
 | `/auth/discord/callback` | Discord OAuth redirect target |
@@ -323,7 +323,7 @@ Base: `NEXT_PUBLIC_API_URL` (e.g. `http://localhost:5000`). 🔒 = needs a login
 - `/admin` (dashboard stats), `/admin/submissions` (+ `[id]` review page with the QA tool in view-only mode), `/admin/games` (`AdminGameForm`, direct upload), `/admin/issues`, `/admin/categories` (`AdminCategoryForm`), `/admin/users`, `/admin/login`
 
 ### Shared pieces
-- `app/layout.tsx`: Nunito font, AdSense script (only if the client ID is set), `AnimatedBackground` (parallax blobs), `AuthProvider`, `GlobalLogoCard` (hidden on home, admin and some pages, which draw their own)
+- `app/layout.tsx`: Nunito font, AdSense script (only if the client ID is set), `AnimatedBackground` (parallax blobs), `AuthProvider`
 - `FacetBackground`: low-poly peach/orange background, plus a purple "night" variant for the bubbles page
 - `Navbar`, `Footer`, `GameCard`, `GameGrid`, `CategorySection`, `CategoryFilter`, `ConfirmDialog`, `ThemedSelect`, `AdSlot`, `ExitButton`, `AuthModal` / `AuthCard`, the social sign-in buttons
 - Brand assets: `public/brand/mazaa-games-logo.svg`, `mazaa-games-logo.gif`, `mazaa-games-full-logo.gif` (new, uncommitted)

@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect, useCallback } from "react";
 import Image from "next/image";
+import { Icon } from "@iconify/react";
 import { Game, PLAYER_REPORT_REASONS } from "@mazaa/shared/types";
 import { api } from "@mazaa/shared/lib/api";
 import { isHostedGame, liveGameUrl } from "@mazaa/shared/lib/gameUrls";
@@ -10,14 +11,23 @@ import LikeDislikeButtons from "@/components/LikeDislikeButtons";
 
 interface GamePlayerProps {
   game: Game;
+  /** The most-played game on the site */
+  hottest?: boolean;
+  /** "Play Now" was pressed */
+  onPlay?: () => void;
 }
+
+const ROUND = "h-10 sm:h-12 flex items-center justify-center gap-2 rounded-full bg-white/10 text-white/85 hover:text-white hover:bg-white/20 transition-colors cursor-pointer focus-visible:outline-2";
 
 // A game that has not finished loading after this long is shown as broken
 const LOAD_TIMEOUT_MS = 30000;
 // Most automatic error reports one page view may send
 const MAX_AUTO_REPORTS = 5;
 
-export default function GamePlayer({ game }: GamePlayerProps) {
+export default function GamePlayer({ game, hottest = false, onPlay }: GamePlayerProps) {
+  // The game itself is only loaded once "Play Now" is pressed
+  const [started, setStarted] = useState(false);
+  const [copied, setCopied] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -39,7 +49,6 @@ export default function GamePlayer({ game }: GamePlayerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const progressRef = useRef(0);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const sizeMB = useRef(Math.floor(Math.random() * 6) + 3);
 
   // Sync fullscreen state with browser Escape key
   useEffect(() => {
@@ -143,10 +152,16 @@ export default function GamePlayer({ game }: GamePlayerProps) {
 
   // Give up if the game never finishes loading
   useEffect(() => {
-    if (loaded) return;
+    if (!started || loaded) return;
     const id = setTimeout(() => markLoadFailed(`Did not finish loading within ${LOAD_TIMEOUT_MS / 1000}s`), LOAD_TIMEOUT_MS);
     return () => clearTimeout(id);
-  }, [loaded, reloadKey, markLoadFailed]);
+  }, [started, loaded, reloadKey, markLoadFailed]);
+
+  useEffect(() => {
+    if (!copied) return;
+    const id = setTimeout(() => setCopied(false), 2000);
+    return () => clearTimeout(id);
+  }, [copied]);
 
   const handleIframeLoad = () => {
     if (!isHosted) { setLoaded(true); return; }
@@ -188,8 +203,22 @@ export default function GamePlayer({ game }: GamePlayerProps) {
     }
   };
 
+  const play = () => {
+    setStarted(true);
+    onPlay?.();
+  };
+
+  const share = () => {
+    if (navigator.share) {
+      navigator.share({ title: game.title, url: window.location.href }).catch(() => {});
+    } else {
+      navigator.clipboard?.writeText(window.location.href).then(() => setCopied(true)).catch(() => {});
+    }
+  };
+
   // Simulated loading progress
   useEffect(() => {
+    if (!started) return;
     if (loaded) {
       setProgress(100);
       if (intervalRef.current) clearInterval(intervalRef.current);
@@ -203,7 +232,7 @@ export default function GamePlayer({ game }: GamePlayerProps) {
       setProgress(Math.floor(next));
     }, 180);
     return () => { if (intervalRef.current) clearInterval(intervalRef.current); };
-  }, [loaded, game.embedUrl, reloadKey]);
+  }, [started, loaded, game.embedUrl, reloadKey]);
 
   // Many games read their frame's size once while starting up. If the player box
   // was still settling then (the page layout finishing, an ad column appearing),
@@ -239,7 +268,6 @@ export default function GamePlayer({ game }: GamePlayerProps) {
     return () => document.removeEventListener("securitypolicyviolation", handler);
   }, [game.embedUrl]);
 
-  const BG     = "rgba(11,0,33,0.95)";
   const BORDER = "1px solid rgba(255,255,255,0.08)";
 
   const aspectRatio = game.embedWidth && game.embedHeight
@@ -247,13 +275,13 @@ export default function GamePlayer({ game }: GamePlayerProps) {
     : "16 / 9";
   const ratio = game.embedWidth && game.embedHeight ? game.embedWidth / game.embedHeight : 16 / 9;
   // Fit the game on screen at any size: as wide as the column, but never taller than
-  // the screen (minus the player's bars), so tall/portrait games don't run off the
+  // the screen (minus the navbar and the player's bar: --bars), so tall/portrait games don't run off the
   // bottom; the space left at the sides shows the player's dark background.
-  const fitWidth = `min(100%, calc((100dvh - 8.5rem) * ${ratio.toFixed(4)}))`;
+  const fitWidth = `min(100%, calc((100dvh - var(--bars)) * ${ratio.toFixed(4)}))`;
 
   return (
-    <div className="flex flex-col">
-      {/* ── Connected block: top bar + iframe + info bar ─────────────── */}
+    <div className="flex flex-col [--bars:8.5rem] lg:[--bars:11.5rem]">
+      {/* ── Connected block: iframe + info bar ─────────────── */}
       <div
         ref={containerRef}
         className="flex flex-col w-full"
@@ -277,38 +305,31 @@ export default function GamePlayer({ game }: GamePlayerProps) {
         }
       >
 
-        {/* Top bar — title + progress */}
-        {!fullscreen && (
-          <div
-            className="flex items-center gap-2 sm:gap-3 lg:gap-2 xl:gap-3 px-2 py-1.5 sm:px-3 sm:py-2 lg:px-2 lg:py-1.5 xl:px-3 xl:py-2"
-            style={{ background: BG, borderBottom: BORDER }}
-          >
-            <span className="font-bold text-xs sm:text-sm lg:text-xs xl:text-sm text-white truncate flex-1">{game.title}</span>
-            <div className="flex items-center gap-1.5 sm:gap-2 lg:gap-1.5 xl:gap-2 shrink-0">
-              <div className="relative w-16 sm:w-28 lg:w-16 xl:w-28 h-1 sm:h-1.5 lg:h-1 xl:h-1.5 rounded-full overflow-hidden" style={{ background: "rgba(255,255,255,0.08)" }}>
-                <div
-                  className="absolute inset-y-0 left-0 rounded-full transition-all duration-300"
-                  style={{
-                    width: `${progress}%`,
-                    background: progress === 100
-                      ? "linear-gradient(90deg,#22c55e,#16a34a)"
-                      : "linear-gradient(90deg,#7c3aed,#06b6d4)",
-                  }}
-                />
-              </div>
-              <span className="text-[9px] sm:text-[10px] lg:text-[9px] xl:text-[10px] font-semibold w-14 sm:w-20 lg:w-14 xl:w-20 text-right" style={{ color: "#94a3b8" }}>
-                {progress === 100 ? "Ready!" : `${progress}% of ${sizeMB.current}MB`}
-              </span>
+        <div className="relative w-full" style={fullscreen ? { flex: 1 } : undefined}>
+        {/* Before playing: the game's picture and "Play Now", over a blurred copy of the picture */}
+        {!started && (
+          <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 lg:gap-4 overflow-hidden">
+            <Image src={game.thumbnail} alt="" fill unoptimized className="object-cover scale-125 blur-2xl" />
+            <div className="absolute inset-0 bg-gradient-to-b from-[rgba(58,28,120,0.45)] to-[rgba(22,0,66,0.9)]" />
+            <div className="relative h-[48%] aspect-square rounded-2xl lg:rounded-3xl overflow-hidden shadow-2xl">
+              <Image src={game.thumbnail} alt={game.title} fill unoptimized className="object-cover" />
             </div>
+            <button
+              type="button"
+              onClick={play}
+              className="relative w-[min(80%,24rem)] h-11 sm:h-14 lg:h-16 rounded-full bg-[#ff9800] text-[#160042] text-lg lg:text-2xl font-black hover:brightness-110 transition cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2"
+            >
+              Play Now
+            </button>
+            {hottest && <p className="relative hidden sm:block text-base lg:text-lg font-semibold text-white/85">🔥 The hottest game right now</p>}
           </div>
         )}
-
         {/* iFrame area */}
         <div
           className="relative w-full"
           style={
             fullscreen
-              ? { background: "rgba(7,0,22,1)", flex: 1 }
+              ? { background: "rgba(7,0,22,1)", position: "absolute", inset: 0 }
               : { background: "rgba(7,0,22,1)", aspectRatio, width: fitWidth, marginInline: "auto" }
           }
         >
@@ -330,7 +351,7 @@ export default function GamePlayer({ game }: GamePlayerProps) {
           )}
 
           {/* Loading spinner */}
-          {!loaded && (
+          {started && !loaded && (
             <div
               className="absolute inset-0 flex flex-col items-center justify-center gap-4 z-10"
               style={{ background: "rgba(7,0,22,1)" }}
@@ -342,6 +363,9 @@ export default function GamePlayer({ game }: GamePlayerProps) {
               <p className="text-sm font-medium" style={{ color: "#94a3b8" }}>
                 Loading {game.title}...
               </p>
+              <div className="w-40 sm:w-56 h-1.5 rounded-full overflow-hidden bg-white/10">
+                <div className="h-full rounded-full bg-[#ff9800] transition-all duration-300" style={{ width: `${progress}%` }} />
+              </div>
             </div>
           )}
 
@@ -397,7 +421,7 @@ export default function GamePlayer({ game }: GamePlayerProps) {
             </div>
           )}
 
-          <iframe
+          {started && <iframe
             key={reloadKey}
             ref={iframeRef}
             src={iframeSrc}
@@ -414,57 +438,42 @@ export default function GamePlayer({ game }: GamePlayerProps) {
               height: "100%",
             }}
             sandbox="allow-scripts allow-same-origin allow-forms allow-pointer-lock allow-popups"
-          />
+          />}
+        </div>
         </div>
 
-        {/* Info bar — bottom section of the block */}
+        {/* Info bar — bottom section of the block. On phones the buttons get their own line. */}
         {!fullscreen && (
-        <div
-          className="flex items-center gap-2 sm:gap-3 lg:gap-2 xl:gap-3 px-2.5 py-2 sm:px-4 sm:py-3 lg:px-2.5 lg:py-2 xl:px-4 xl:py-3"
-          style={{ background: BG, borderTop: BORDER }}
-        >
-          <div className="relative w-8 h-8 sm:w-11 sm:h-11 lg:w-8 lg:h-8 xl:w-11 xl:h-11 rounded-lg sm:rounded-xl lg:rounded-lg xl:rounded-xl overflow-hidden shrink-0">
-            <Image src={game.thumbnail} alt={game.title} fill unoptimized className="object-cover" />
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="font-extrabold text-xs sm:text-sm lg:text-xs xl:text-sm text-white leading-tight truncate">{game.title}</p>
-            <p className="hidden sm:block lg:hidden xl:block text-xs font-medium" style={{ color: "#64748b" }}>by Mazaa Games Studio</p>
-          </div>
-          <div className="flex items-center gap-1.5 sm:gap-3 lg:gap-1.5 xl:gap-3 shrink-0">
-            {game._id && (
-              <LikeDislikeButtons gameId={game._id} initialLikes={game.likes ?? 0} initialDislikes={game.dislikes ?? 0} />
-            )}
-            <button title="Report a problem" onClick={() => openReport()} className="transition-colors cursor-pointer" style={{ color: "#475569" }}
-              onMouseEnter={e => (e.currentTarget.style.color = "#94a3b8")}
-              onMouseLeave={e => (e.currentTarget.style.color = "#475569")}>
-              <svg className="w-5 h-5 lg:w-4 lg:h-4 xl:w-5 xl:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5}
-                  d="M3 21v-4m0 0V5a2 2 0 012-2h6.5l1 2H21l-3 6 3 6h-8.5l-1-2H5a2 2 0 00-2 2zm9-13.5V9" />
-              </svg>
-            </button>
-            {game._id && <FavoriteButton gameId={game._id} />}
-              <button
-                onClick={toggleFullscreen}
-                title="Fullscreen"
-                className="transition-colors cursor-pointer shrink-0"
-                style={{ color: "#475569" }}
-                onMouseEnter={e => (e.currentTarget.style.color = "#94a3b8")}
-                onMouseLeave={e => (e.currentTarget.style.color = "#475569")}
-              >
-                {fullscreen ? (
-                  <svg className="w-4 h-4 sm:w-5 sm:h-5 lg:w-4 lg:h-4 xl:w-5 xl:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-                      d="M9 9V4.5M9 9H4.5M9 9L3.75 3.75M9 15v4.5M9 15H4.5M9 15l-5.25 5.25M15 9h4.5M15 9V4.5M15 9l5.25-5.25M15 15h4.5M15 15v4.5m0-4.5l5.25 5.25" />
-                  </svg>
-                ) : (
-                  <svg className="w-4 h-4 sm:w-5 sm:h-5 lg:w-4 lg:h-4 xl:w-5 xl:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-                      d="M3.75 3.75v4.5m0-4.5h4.5m-4.5 0L9 9M3.75 20.25v-4.5m0 4.5h4.5m-4.5 0L9 15M20.25 3.75h-4.5m4.5 0v4.5m0-4.5L15 9m5.25 11.25h-4.5m4.5 0v-4.5m0 4.5L15 15" />
-                  </svg>
-                )}
+          <div className="flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-2 p-2.5 sm:px-3 bg-[rgba(58,28,120,0.55)]">
+            <div className="flex items-center gap-3 min-w-0 w-full sm:w-auto sm:flex-1">
+              <div className="relative w-11 h-11 sm:w-12 sm:h-12 rounded-xl overflow-hidden shrink-0">
+                <Image src={game.thumbnail} alt="" fill unoptimized className="object-cover" />
+              </div>
+              <div className="min-w-0">
+                <h1 className="font-extrabold text-base lg:text-lg text-white leading-tight truncate">{game.title}</h1>
+                <p className="text-sm font-medium text-white/60 capitalize truncate">{game.category}</p>
+              </div>
+            </div>
+            <div className="flex items-center justify-between sm:justify-end gap-1.5 w-full sm:w-auto shrink-0">
+              {game._id && (
+                <div className="h-10 sm:h-12 px-4 flex items-center gap-4 rounded-full bg-white/10">
+                  <LikeDislikeButtons gameId={game._id} initialLikes={game.likes ?? 0} initialDislikes={game.dislikes ?? 0} />
+                </div>
+              )}
+              <button type="button" title="Report a problem" aria-label="Report a problem" onClick={() => openReport()} className={`${ROUND} w-10 sm:w-12`}>
+                <Icon icon="lucide:flag" className="w-5 h-5" aria-hidden />
               </button>
+              {game._id && <FavoriteButton gameId={game._id} />}
+              <button type="button" title="Share" aria-label="Share" onClick={share} className={`${ROUND} w-10 sm:w-12 xl:w-auto xl:px-5`}>
+                <Icon icon={copied ? "lucide:check" : "lucide:send"} className="w-5 h-5" aria-hidden />
+                <span className="hidden xl:inline text-sm font-bold" role="status">{copied ? "Link copied" : "Share"}</span>
+              </button>
+              <button type="button" title="Fullscreen" aria-label="Fullscreen" onClick={toggleFullscreen} className={`${ROUND} w-10 sm:w-12 xl:w-auto xl:px-5`}>
+                <Icon icon="lucide:maximize" className="w-5 h-5" aria-hidden />
+                <span className="hidden xl:inline text-sm font-bold">Fullscreen</span>
+              </button>
+            </div>
           </div>
-        </div>
         )}
       </div>
 

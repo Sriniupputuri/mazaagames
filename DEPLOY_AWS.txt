@@ -557,6 +557,14 @@ CONTENTS
       NEXT_PUBLIC_FACEBOOK_APP_ID=<same as your local frontend/.env.local>
       NEXT_PUBLIC_DISCORD_CLIENT_ID=<same as your local frontend/.env.local>
       NEXT_PUBLIC_ADSENSE_CLIENT_ID=<same as your local frontend/.env.local>
+      # AdSense ad unit IDs (AdSense -> Ads -> By ad unit). Empty = placeholder box.
+      NEXT_PUBLIC_ADSENSE_SLOT_GAME_BANNER=<game page, under the game>
+      NEXT_PUBLIC_ADSENSE_SLOT_GAME_SIDE=<game page, right column>
+      NEXT_PUBLIC_ADSENSE_SLOT_GAMES_BANNER=<home page banner>
+      NEXT_PUBLIC_ADSENSE_SLOT_HOME_CORNER=</bubbles page, top-right box on desktop>
+      NEXT_PUBLIC_ADSENSE_SLOT_HOME_BANNER=</bubbles page, top banner on phones>
+      (NEXT_PUBLIC_ values are baked in at build time: after changing them,
+       run "npm run build -w frontend && pm2 restart mazaa-web".)
       EOF
 
     Developer portal and admin panel: the same 7 lines WITHOUT the AdSense

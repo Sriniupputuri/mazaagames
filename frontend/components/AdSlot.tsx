@@ -68,7 +68,9 @@ export default function AdSlot({
       className={`rounded-xl overflow-hidden flex items-center justify-center select-none ${className}`}
       style={{
         width,
-        height,
+        // Responsive units: rem, so the box keeps up when the page is zoomed far out (see globals.css).
+        // Fixed-size units must stay exactly width × height px.
+        height: format && typeof height === "number" ? `${height / 16}rem` : height,
         background: "linear-gradient(145deg,#c8ecec 0%,#addede 100%)",
       }}
     >

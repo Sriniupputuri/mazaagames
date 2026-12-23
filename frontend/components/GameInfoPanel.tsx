@@ -29,21 +29,8 @@ export default function GameInfoPanel({ game }: GameInfoPanelProps) {
       className="rounded-2xl overflow-hidden"
       style={{ background: "#3b1f78", border: "1px solid rgba(255,255,255,0.07)" }}
     >
-      {/* Share / Open in new tab */}
+      {/* Open in new tab */}
       <div className={`${row} flex flex-wrap items-center gap-3`} style={border}>
-        <button
-          className="px-4 py-1.5 rounded-full border text-sm font-bold cursor-pointer transition-colors"
-          style={{ borderColor: "#ff9800", color: "#ffa726" }}
-          onClick={() => {
-            if (navigator.share) {
-              navigator.share({ title: game.title, url: window.location.href }).catch(() => {});
-            } else {
-              navigator.clipboard?.writeText(window.location.href).catch(() => {});
-            }
-          }}
-        >
-          Share
-        </button>
         <a
           href={game.embedUrl}
           target="_blank"

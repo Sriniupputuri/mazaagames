@@ -6,3 +6,85 @@ html,
 body {
   overflow-x: clip;
 }
+
+/* Zooming out stops shrinking the page once the window is 2400px wide (80% zoom on a
+   1920px screen). Past that, 1rem grows with the window, so the browser's zoom and this
+   cancel out and the page keeps its 80% look. This only works for sizes in rem (all
+   Tailwind sizes are), so use rem, not px, for anything that should follow. */
+@media (min-width: 2400px) {
+  html {
+    font-size: max(100%, calc(100vw / 150)); /* 2400 / 150 = 16px, the normal size */
+  }
+}
+
+/* The page's own scrollbar: 3px and invisible until the cursor is at the right edge of the window
+   (PageScrollbar.tsx sets the class), in the same colours as the genre sidebar's below.
+   Chrome takes its style from body before html. */
+body {
+  --page-bar: transparent;
+}
+body.near-scrollbar {
+  --page-bar: rgba(255, 255, 255, 0.25);
+}
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  width: 3px;
+}
+html::-webkit-scrollbar-track,
+body::-webkit-scrollbar-track {
+  background: #421b66; /* the faceted background at the right edge: the page itself does not reach under here */
+}
+body::-webkit-scrollbar-thumb {
+  background: var(--page-bar);
+}
+body::-webkit-scrollbar-thumb:hover,
+body::-webkit-scrollbar-thumb:active {
+  background: rgba(255, 255, 255, 0.5);
+}
+
+/* Genre list on the home and game pages: no scrollbar on phones (swipe), a 3px one in the desktop
+   sidebar, visible only while the cursor is on the sidebar (its space stays reserved, so the
+   icons don't move). Setting scrollbar-width/-color would make Chrome ignore ::-webkit-scrollbar, so
+   those are only for browsers without it (Firefox). */
+.genre-scroll::-webkit-scrollbar {
+  display: none;
+}
+@media (min-width: 1024px) {
+  .genre-scroll::-webkit-scrollbar {
+    display: block;
+    width: 0.1875rem;
+  }
+  .genre-scroll::-webkit-scrollbar-track {
+    background: transparent;
+    margin-block: 0.75rem; /* clear of the panel's rounded corners */
+  }
+  .genre-scroll::-webkit-scrollbar-thumb {
+    background: var(--genre-bar);
+    border-radius: 999px;
+  }
+  /* The colour is set on the list itself: Chrome doesn't redraw the scrollbar for a
+     ":hover::-webkit-scrollbar-thumb" rule alone. */
+  .genre-scroll {
+    --genre-bar: transparent;
+  }
+  .genre-scroll:hover {
+    --genre-bar: rgba(255, 255, 255, 0.25);
+  }
+  .genre-scroll::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.5);
+  }
+}
+@supports not selector(::-webkit-scrollbar) {
+  .genre-scroll {
+    scrollbar-width: none;
+  }
+  @media (min-width: 1024px) {
+    .genre-scroll {
+      scrollbar-width: thin;
+      scrollbar-color: transparent transparent;
+    }
+    .genre-scroll:hover {
+      scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
+    }
+  }
+}

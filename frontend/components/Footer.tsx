@@ -45,19 +45,15 @@ const SOCIALS = [
 ];
 
 interface Props {
+  /** Use the full page width (for pages that do) instead of a centred column. */
+  wide?: boolean;
   onCategorySelect?: (category: string | null, label: string) => void;
 }
 
-export default function Footer({ onCategorySelect }: Props) {
+export default function Footer({ wide = false, onCategorySelect }: Props) {
   return (
-    <footer
-      style={{
-        background: "rgba(11,0,33,0.88)",
-        borderTop: "1px solid rgba(255,255,255,0.08)",
-        backdropFilter: "blur(20px)",
-      }}
-    >
-      <div className="max-w-screen-2xl mx-auto px-6 py-12">
+    <footer>
+      <div className={`py-12 ${wide ? "px-4 md:px-6 lg:px-8" : "max-w-screen-2xl mx-auto px-6"}`}>
         <div className="grid grid-cols-1 md:grid-cols-4 gap-10">
 
           {/* Brand + socials */}
@@ -72,7 +68,7 @@ export default function Footer({ onCategorySelect }: Props) {
                   height={500}
                   unoptimized
                   loading="lazy"
-                  className="w-[180px] h-auto"
+                  className="w-[11.25rem] h-auto"
                 />
               </Link>
               <p className="text-white/50 text-sm font-semibold mt-2">
