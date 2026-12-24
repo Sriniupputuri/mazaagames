@@ -3,7 +3,7 @@ import Link from "next/link";
 /* About Mazaa Games: the copy is shared by the /about page and the pop-up over the logo bubble. */
 
 export const ABOUT_STATS = [
-  { value: "Hundreds", label: "of free games" },
+  { value: "Free", label: "every game" },
   { value: "0", label: "downloads required" },
   { value: "24/7", label: "instant play" },
 ];

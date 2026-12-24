@@ -4,7 +4,9 @@ import ExitButton from "@/components/ExitButton";
 import ScrollLogo from "@/components/ScrollLogo";
 import { BLOG_TEXT } from "@/components/siteContent";
 
+// Not linked anywhere until there are posts
 export const metadata: Metadata = {
+  robots: { index: false },
   title: "Blog – Mazaa Games",
   description: "News, updates, and stories from the Mazaa Games team.",
 };

@@ -1,6 +1,6 @@
 /*
  * The words on the site's info pages, shared by the pages themselves (/terms, /privacy,
- * /developers, /contact, /careers, /blog) and the pop-ups the dial opens on the bubbles
+ * /developers, /contact, /careers, /blog, /faq) and the pop-ups the dial opens on the bubbles
  * page (DialPanels.tsx), so the two never drift apart.
  */
 
@@ -130,6 +130,41 @@ export const PRIVACY_SECTIONS: Section[] = [
   },
 ];
 
+export const FAQ: { question: string; answer: string }[] = [
+  {
+    question: "Are the games free?",
+    answer: "Yes. Every game on Mazaa Games is free to play. Some games show ads from the company that provides them.",
+  },
+  {
+    question: "Do I need to download or install anything?",
+    answer: "No. The games run in your browser. Open a game's page and press Play Now.",
+  },
+  {
+    question: "Do I need an account?",
+    answer: "No, you can play without one. With a free account you can save your favourite games and see the games you played on your other devices.",
+  },
+  {
+    question: "Can I play on my phone or tablet?",
+    answer: "Most games work on phones and tablets as well as computers. Each game's page shows which mobile devices it supports.",
+  },
+  {
+    question: "A game doesn't load. What can I do?",
+    answer: "Reload the page first. If that doesn't help, update your browser, try another one, or turn off browser extensions that block parts of a page. If it still doesn't work, email hello@mazaagames.com with the name of the game and the device you use.",
+  },
+  {
+    question: "How do I delete my account?",
+    answer: "Email hello@mazaagames.com and ask us to delete your account and its data. The Privacy Policy explains what we store.",
+  },
+  {
+    question: "I made a game. Can I publish it here?",
+    answer: "Yes. Open For Developers at the bottom of the page to see the requirements and how to send us your game. We review every game before it goes live.",
+  },
+  {
+    question: "A game here uses my work without permission. What should I do?",
+    answer: "Email hello@mazaagames.com with a link to the game and tell us what belongs to you. We will look into it.",
+  },
+];
+
 export const DEV_STEPS = [
   {
     heading: "1. Upload your game",
@@ -159,42 +194,44 @@ export const CONTACT_CARDS = [
   {
     heading: "Need help quick?",
     label: "Check out our FAQ",
-    href: "#faq",
+    href: "/faq",
   },
   {
     heading: "Get in the game.",
     label: "Explore Mazaa Games for Developers",
-    href: "#developers",
+    href: "/developers",
   },
   {
     heading: "Level up.",
     label: "Join our team",
-    href: "#careers",
+    href: "/careers",
   },
   {
     heading: "Spread the word.",
     label: "Reach our press team",
-    href: "#press",
+    href: `mailto:${CONTACT_EMAIL}?subject=Press`,
   },
 ];
 
-export const SOCIALS = [
+/** Fill in `href` to show an icon (footer, contact page and pop-up). */
+const ALL_SOCIALS = [
   {
     label: "TikTok",
-    href: "#",
+    href: "",
     path: "M19.59 6.69a4.83 4.83 0 01-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 01-2.88 2.5 2.89 2.89 0 01-2.89-2.89 2.89 2.89 0 012.89-2.89c.28 0 .54.04.79.1V9.01a6.33 6.33 0 00-.79-.05 6.34 6.34 0 00-6.34 6.34 6.34 6.34 0 006.34 6.34 6.34 6.34 0 006.33-6.34V8.5a8.27 8.27 0 004.83 1.56V6.62a4.85 4.85 0 01-1.06.07z",
   },
   {
     label: "Instagram",
-    href: "#",
+    href: "",
     path: "M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z",
   },
   {
     label: "YouTube",
-    href: "#",
+    href: "",
     path: "M23 7s-.3-1.9-1.2-2.7c-1.1-1.2-2.4-1.2-3-1.3C16.4 3 12 3 12 3s-4.4 0-6.8.1c-.6 0-1.9.1-3 1.3C1.3 5.1 1 7 1 7S.7 9.1.7 11.2v2c0 2.1.3 4.2.3 4.2s.3 1.9 1.2 2.7c1.1 1.2 2.6 1.1 3.3 1.2C7.2 21.4 12 21.4 12 21.4s4.4 0 6.8-.2c.6-.1 1.9-.1 3-1.3.9-.8 1.2-2.7 1.2-2.7s.3-2.1.3-4.2v-2C23.3 9.1 23 7 23 7zM9.7 15.5V8.4l6.6 3.6-6.6 3.5z",
   },
 ];
+export const SOCIALS = ALL_SOCIALS.filter((s) => s.href);
 
 export const CAREERS_TEXT =
   "We're a small team building a big library of free games. There are no open positions right now, but we're always happy to hear from people who love games and the web — send us your resume and we'll keep you in mind for future openings.";

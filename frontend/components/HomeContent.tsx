@@ -9,9 +9,9 @@ import CategorySection, { CategoryFilter, useCategories } from "@/components/Cat
 import GamesNavbar from "@/components/GamesNavbar";
 import TopGames from "@/components/TopGames";
 import AllGames from "@/components/AllGames";
-import GenreRows from "@/components/GenreRows";
+import GenreRows, { withGames } from "@/components/GenreRows";
 import GenreNav from "@/components/GenreNav";
-import AdSlot from "@/components/AdSlot";
+import AdSlot, { hasAd } from "@/components/AdSlot";
 import { api } from "@mazaa/shared/lib/api";
 import { getCategoryMeta, CategoryMeta } from "@mazaa/shared/data/categoryContent";
 import type { Category, Game } from "@mazaa/shared/types";
@@ -54,7 +54,9 @@ export default function HomeContent({ initialGames, initialCategories }: Props) 
   const [allGames, setAllGames] = useState<Game[]>(initialGames ?? []);
   const [allLoading, setAllLoading] = useState(!initialGames);
 
-  const { featured, regular } = useCategories(initialCategories);
+  const categories = useCategories(initialCategories);
+  const featured = withGames(categories.featured, allGames);
+  const regular = withGames(categories.regular, allGames);
   const activeFilter: CategoryFilter | null = category
     ? { type: "category", value: category }
     : tagFilter
@@ -210,13 +212,15 @@ export default function HomeContent({ initialGames, initialCategories }: Props) 
           activeLabel={activeLabel}
         />
 
-        <div className="w-full px-4 md:px-6 lg:px-8 py-4">
-          <AdSlot slot={AD_SLOT_BANNER} height={90} placeholderLabel="728 × 90" />
-        </div>
+        {hasAd(AD_SLOT_BANNER) && (
+          <div className="w-full px-4 md:px-6 lg:px-8 py-4">
+            <AdSlot slot={AD_SLOT_BANNER} height={90} />
+          </div>
+        )}
 
-        <AboutSection activeMeta={activeMeta} topGames={games} allGames={allGames} />
+        <AboutSection activeMeta={activeMeta} games={allGames} />
 
-        <Footer wide onCategorySelect={handleFooterCategory} />
+        <Footer wide games={allGames} onCategorySelect={handleFooterCategory} />
         </div>
         </div>
       </div>
@@ -224,5 +228,5 @@ export default function HomeContent({ initialGames, initialCategories }: Props) 
   );
 }
 
-// AdSense ad unit ID (AdSense → Ads → By ad unit). Placeholder until it's set.
-const AD_SLOT_BANNER = process.env.NEXT_PUBLIC_ADSENSE_SLOT_GAMES_BANNER || "0000000003";
+// AdSense ad unit ID (AdSense → Ads → By ad unit). No ad is shown until it's set.
+const AD_SLOT_BANNER = process.env.NEXT_PUBLIC_ADSENSE_SLOT_GAMES_BANNER;

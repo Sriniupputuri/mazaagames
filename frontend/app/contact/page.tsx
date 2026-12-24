@@ -44,7 +44,7 @@ export default function ContactPage() {
         <div className="w-28" />
 
         {/* Follow us + social icons */}
-        <div className="flex items-center gap-3">
+        <div className={`flex items-center gap-3 ${SOCIALS.length ? "" : "hidden"}`}>
           <span className="text-sm font-bold hidden sm:block" style={{ color: "#fff7ed" }}>
             Follow us
           </span>

@@ -6,11 +6,11 @@ import GamesNavbar from "@/components/GamesNavbar";
 import GenreNav from "@/components/GenreNav";
 import GameCard from "@/components/GameCard";
 import Carousel from "@/components/Carousel";
-import { TILE, TILE_ROW } from "@/components/GenreRows";
+import { TILE, TILE_ROW, withGames } from "@/components/GenreRows";
 import { useCategories, type CategoryFilter } from "@/components/CategorySection";
 import GamePlayer from "@/components/GamePlayer";
 import Footer from "@/components/Footer";
-import AdSlot from "@/components/AdSlot";
+import AdSlot, { hasAd } from "@/components/AdSlot";
 import GameInfoPanel from "@/components/GameInfoPanel";
 import { api } from "@mazaa/shared/lib/api";
 import { Game } from "@mazaa/shared/types";
@@ -22,9 +22,9 @@ import { useAuth } from "@mazaa/shared/contexts/AuthContext";
  * and a row of more games. Phones get all of it stacked, without the genre bar.
  */
 
-// AdSense ad unit IDs (AdSense → Ads → By ad unit). Placeholders until they're set.
-const AD_SLOT_BANNER = process.env.NEXT_PUBLIC_ADSENSE_SLOT_GAME_BANNER || "0000000001";
-const AD_SLOT_SIDE = process.env.NEXT_PUBLIC_ADSENSE_SLOT_GAME_SIDE || "0000000002";
+// AdSense ad unit IDs (AdSense → Ads → By ad unit). No ads are shown until they're set.
+const AD_SLOT_BANNER = process.env.NEXT_PUBLIC_ADSENSE_SLOT_GAME_BANNER;
+const AD_SLOT_SIDE = process.env.NEXT_PUBLIC_ADSENSE_SLOT_GAME_SIDE;
 
 /** A game played in this browser: its slug and when (ms). Kept in localStorage, never sent anywhere. */
 interface RecentEntry { slug: string; at: number }
@@ -84,9 +84,11 @@ function PageSkeleton() {
         </div>
         <div className={`${block} h-24`} />
       </div>
-      <div className="hidden 2xl:block w-[18.75rem] min-[112.5rem]:w-[21.25rem]">
-        <div className={`${block} h-[15.625rem]`} />
-      </div>
+      {hasAd(AD_SLOT_SIDE) && (
+        <div className="hidden 2xl:block w-[18.75rem] min-[112.5rem]:w-[21.25rem]">
+          <div className={`${block} h-[15.625rem]`} />
+        </div>
+      )}
     </div>
   );
 }
@@ -102,7 +104,7 @@ export default function GamePage() {
   /** The game "Play Now" was pressed on */
   const [playing, setPlaying] = useState("");
   const { featured, regular } = useCategories();
-  const genres = [...featured, ...regular];
+  const genres = withGames([...featured, ...regular], allGames);
   const [localRecent, setLocalRecent] = useState<RecentEntry[]>([]);
   const [serverRecent, setServerRecent] = useState<RecentEntry[]>([]);
   const playRecorded = useRef(false);
@@ -224,10 +226,12 @@ export default function GamePage() {
                     )}
                   </div>
 
-                  <div>
-                    <AdSlot gameId={game._id} slot={AD_SLOT_BANNER} height={90} placeholderLabel="728 × 90" />
-                    <AdLabel />
-                  </div>
+                  {hasAd(AD_SLOT_BANNER) && (
+                    <div>
+                      <AdSlot gameId={game._id} slot={AD_SLOT_BANNER} height={90} />
+                      <AdLabel />
+                    </div>
+                  )}
 
                   {closest.length > 0 && (
                     <section aria-labelledby="related-games">
@@ -243,10 +247,12 @@ export default function GamePage() {
                   <div className="flex gap-4 items-start">
                     <div className="flex-1 min-w-0"><GameInfoPanel game={game} /></div>
                     {/* Too narrow for the ad column below: its ad goes here instead */}
-                    <div className="hidden lg:block 2xl:hidden shrink-0 w-[18.75rem]">
-                      <AdSlot gameId={game._id} slot={AD_SLOT_SIDE} height={250} placeholderLabel="300 × 250" />
-                      <AdLabel />
-                    </div>
+                    {hasAd(AD_SLOT_SIDE) && (
+                      <div className="hidden lg:block 2xl:hidden shrink-0 w-[18.75rem]">
+                        <AdSlot gameId={game._id} slot={AD_SLOT_SIDE} height={250} />
+                        <AdLabel />
+                      </div>
+                    )}
                   </div>
 
                   {bottom.length > 0 && (
@@ -263,27 +269,30 @@ export default function GamePage() {
 
                 {/* Stays in place while the rest scrolls, until the footer. As tall as the screen below the
                     navbar: the second ad takes what the first one leaves. */}
-                <aside
-                  aria-label="Advertisements"
-                  className="hidden 2xl:flex flex-col gap-4 sticky top-[5.5rem] self-start h-[calc(100dvh-6.5rem)] min-h-[34rem] shrink-0 w-[18.75rem] min-[112.5rem]:w-[21.25rem]"
-                >
-                  <div>
-                    <AdSlot gameId={game._id} slot={AD_SLOT_SIDE} height={250} placeholderLabel="300 × 250" />
-                    <AdLabel />
-                  </div>
-                  <div className="flex-1 min-h-0 flex flex-col">
-                    <div className="flex-1 min-h-0">
-                      <AdSlot gameId={game._id} slot={AD_SLOT_SIDE} height="100%" placeholderLabel="Fills the rest" />
+                {hasAd(AD_SLOT_SIDE) && (
+                  <aside
+                    aria-label="Advertisements"
+                    className="hidden 2xl:flex flex-col gap-4 sticky top-[5.5rem] self-start h-[calc(100dvh-6.5rem)] min-h-[34rem] shrink-0 w-[18.75rem] min-[112.5rem]:w-[21.25rem]"
+                  >
+                    <div>
+                      <AdSlot gameId={game._id} slot={AD_SLOT_SIDE} height={250} />
+                      <AdLabel />
                     </div>
-                    <AdLabel />
-                  </div>
-                </aside>
+                    <div className="flex-1 min-h-0 flex flex-col">
+                      <div className="flex-1 min-h-0">
+                        <AdSlot gameId={game._id} slot={AD_SLOT_SIDE} height="100%" />
+                      </div>
+                      <AdLabel />
+                    </div>
+                  </aside>
+                )}
               </div>
 
             </div>
 
             <Footer
               wide
+              games={allGames}
               onCategorySelect={(cat, label) => router.push(genreUrl(cat ? { type: "category", value: cat } : null, label))}
             />
           </div>

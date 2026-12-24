@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { Icon } from "@iconify/react";
@@ -35,7 +35,7 @@ interface Props {
 interface Promo {
   id: string;
   label: string;
-  /** Where it goes. Leave empty until it exists: the pill then says "Coming soon". */
+  /** Where it goes. Leave empty until it exists: the pill is hidden until then. */
   href: string;
   /** Text on the pill; none = a round, icon-only button. */
   text?: ReactNode;
@@ -113,7 +113,6 @@ const PROMOS: Promo[] = [
 const LINK_ROWS = [
   [
     { label: "About us", href: "/about", color: "#a3e635" },
-    { label: "Blog", href: "/blog", color: "#c4a7ff" },
   ],
   [
     { label: "For developers", href: "/developers", color: "#ffc04d" },
@@ -121,37 +120,23 @@ const LINK_ROWS = [
   ],
 ];
 
-function PromoPill({ promo, soon, onSoon }: { promo: Promo; soon: boolean; onSoon: () => void }) {
-  const className = `relative shrink-0 items-center gap-2 cursor-pointer focus-visible:outline-2 ${PILL} ${promo.className}`;
-  const body = (
-    <>
+function PromoPill({ promo }: { promo: Promo }) {
+  const external = /^https?:/.test(promo.href);
+  return (
+    <Link
+      href={promo.href}
+      aria-label={promo.label}
+      className={`relative shrink-0 items-center gap-2 cursor-pointer focus-visible:outline-2 ${PILL} ${promo.className}`}
+      {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+    >
       {promo.icons}
       {promo.text}
-    </>
-  );
-  if (promo.href) {
-    const external = /^https?:/.test(promo.href);
-    return (
-      <Link href={promo.href} aria-label={promo.label} className={className} {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
-        {body}
-      </Link>
-    );
-  }
-  return (
-    <button type="button" aria-label={`${promo.label} (coming soon)`} onClick={onSoon} className={className}>
-      {body}
-      {soon && (
-        <span role="status" className="absolute top-full left-1/2 -translate-x-1/2 mt-1.5 px-3 py-1 rounded-lg bg-white text-[#160042] text-xs font-extrabold whitespace-nowrap shadow-lg">
-          Coming soon
-        </span>
-      )}
-    </button>
+    </Link>
   );
 }
 
 export default function GamesNavbar({ query, onSearch, games, genres, onGenre, onShowResults, resultsOnPage = false, onLogo }: Props) {
   const { user, loading: authLoading } = useAuth();
-  const [soon, setSoon] = useState<string | null>(null);
   const [searching, setSearching] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -163,12 +148,6 @@ export default function GamesNavbar({ query, onSearch, games, genres, onGenre, o
     closeSearch();
     if (query.trim()) onShowResults();
   };
-
-  useEffect(() => {
-    if (!soon) return;
-    const id = setTimeout(() => setSoon(null), 2000);
-    return () => clearTimeout(id);
-  }, [soon]);
 
   return (
     <>
@@ -255,9 +234,7 @@ export default function GamesNavbar({ query, onSearch, games, genres, onGenre, o
         )}
       </form>
 
-      {PROMOS.map((promo) => (
-        <PromoPill key={promo.id} promo={promo} soon={soon === promo.id} onSoon={() => setSoon(promo.id)} />
-      ))}
+      {PROMOS.filter((promo) => promo.href).map((promo) => <PromoPill key={promo.id} promo={promo} />)}
 
       {user ? (
         <Link

@@ -199,7 +199,7 @@ With `STORAGE_DRIVER=r2`, the server **refuses to start** if any R2 setting is m
 | `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | Google sign-in button |
 | `NEXT_PUBLIC_FACEBOOK_APP_ID` | Facebook sign-in button |
 | `NEXT_PUBLIC_DISCORD_CLIENT_ID` | Discord sign-in (redirects to `/auth/discord/callback`) |
-| `NEXT_PUBLIC_ADSENSE_CLIENT_ID` | `ca-pub-…`; without it, ad slots show placeholders |
+| `NEXT_PUBLIC_ADSENSE_CLIENT_ID` | `ca-pub-…`; without it, no ads are shown |
 | `NEXT_PUBLIC_ADSENSE_SLOT_HOME_BANNER`, `NEXT_PUBLIC_ADSENSE_SLOT_HOME_CORNER` | Home page ad unit IDs |
 
 ---
@@ -467,7 +467,7 @@ Frontend: `dev`, `dev:https`, `build`, `start`, `lint`.
 ## 17. Ads (AdSense)
 
 - The script is loaded in `app/layout.tsx` only when `NEXT_PUBLIC_ADSENSE_CLIENT_ID` is set.
-- `AdSlot.tsx` renders a unit, or a placeholder box if there is no client ID. `HomeAd.tsx` places the home page unit.
+- `AdSlot.tsx` renders a unit, or nothing if there is no client ID or ad unit ID (`hasAd()` tells a page to leave out the space too). `HomeAd.tsx` places the home page unit.
 - **Income per game** (`backend/src/utils/adIncome.ts`): on game pages `AdSlot` counts ads that were really seen (`GameDay.ads`). Every 6 hours the API reads the income of the game pages' ad units from AdSense (last 35 finished days) and splits each day by ads seen (`GameDay.adMicros`, `AdIncome`). Developers see it as an estimate; it only counts after an admin saves the month in `/earnings`. Off until the `ADSENSE_` settings are in `backend/.env` (`npm run connect-adsense`)
 - `frontend/public/ads.txt` must contain the real publisher line before AdSense goes live.
 

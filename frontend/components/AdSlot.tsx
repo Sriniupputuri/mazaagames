@@ -11,19 +11,17 @@ declare global {
   }
 }
 
-/** The made-up IDs used until real ad units are created ("0000000001"...), or none. */
-const isPlaceholderSlot = (slot: string) => !slot || /^0+\d$/.test(slot);
+/** Whether an ad can be shown here: AdSense is set up and this place has its ad unit ID. If not, leave its space out. */
+export const hasAd = (slot?: string): slot is string => !!AD_CLIENT && !!slot;
 
 interface AdSlotProps {
   /** AdSense ad slot ID from your AdSense dashboard */
-  slot: string;
+  slot?: string;
   width?: number | string;
   height?: number | string;
   /** AdSense format, e.g. "auto" (responsive). "" for a fixed-size unit of width × height. */
   format?: string;
   className?: string;
-  /** Size label shown on the placeholder box, e.g. "728 × 90" */
-  placeholderLabel?: string;
   /** The game whose page this is: its ads are counted, to work out what the game earned */
   gameId?: string;
 }
@@ -34,14 +32,11 @@ export default function AdSlot({
   height,
   format = "auto",
   className = "",
-  placeholderLabel,
   gameId,
 }: AdSlotProps) {
   const pushed = useRef(false);
   const insRef = useRef<HTMLModElement>(null);
-  // Real ad units only: the placeholder IDs ("0000000001"...) are not AdSense units,
-  // so for those the box just shows the placeholder and never calls AdSense.
-  const live = !!AD_CLIENT && !isPlaceholderSlot(slot);
+  const live = hasAd(slot);
 
   useEffect(() => {
     const ins = insRef.current;
@@ -82,6 +77,8 @@ export default function AdSlot({
     return stop;
   }, [live, gameId]);
 
+  if (!live) return null;
+
   // Colored container is always visible — it stays as the backdrop until a
   // real ad fills the slot (AdSense renders its iframe on top when filled).
   return (
@@ -95,28 +92,15 @@ export default function AdSlot({
         background: "linear-gradient(145deg,#c8ecec 0%,#addede 100%)",
       }}
     >
-      {live ? (
-        <ins
-          ref={insRef}
-          className="adsbygoogle"
-          // format "" = a fixed-size unit: AdSense reads its size from this element
-          style={format ? { display: "block", width: "100%", height: "100%" } : { display: "inline-block", width, height }}
-          data-ad-client={AD_CLIENT}
-          data-ad-slot={slot}
-          {...(format ? { "data-ad-format": format, "data-full-width-responsive": "true" } : {})}
-        />
-      ) : (
-        <div className="text-center">
-          <p className="font-bold text-2xl" style={{ color: "rgba(0,100,100,0.18)" }}>
-            AD
-          </p>
-          {placeholderLabel && (
-            <p className="text-xs font-semibold" style={{ color: "rgba(0,100,100,0.14)" }}>
-              {placeholderLabel}
-            </p>
-          )}
-        </div>
-      )}
+      <ins
+        ref={insRef}
+        className="adsbygoogle"
+        // format "" = a fixed-size unit: AdSense reads its size from this element
+        style={format ? { display: "block", width: "100%", height: "100%" } : { display: "inline-block", width, height }}
+        data-ad-client={AD_CLIENT}
+        data-ad-slot={slot}
+        {...(format ? { "data-ad-format": format, "data-full-width-responsive": "true" } : {})}
+      />
     </div>
   );
 }

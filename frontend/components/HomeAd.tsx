@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import AdSlot from "@/components/AdSlot";
+import AdSlot, { hasAd } from "@/components/AdSlot";
 
 /** A box on the screen, in CSS pixels from the top-left of the viewport. */
 export interface ScreenRect {
@@ -17,16 +17,18 @@ const LABEL_H = 16; // the "Advertisement" line under the ad
 const EDGE = 16;
 
 // Real ad unit IDs come from the AdSense dashboard (Ads → By ad unit → Display ads).
-// Until they are set, the placeholder IDs below keep the space reserved.
-const CORNER_SLOT = process.env.NEXT_PUBLIC_ADSENSE_SLOT_HOME_CORNER || "0000000004";
-const BANNER_SLOT = process.env.NEXT_PUBLIC_ADSENSE_SLOT_HOME_BANNER || "0000000005";
+// Until they are set, there is no ad and the bubbles use its space.
+const CORNER_SLOT = process.env.NEXT_PUBLIC_ADSENSE_SLOT_HOME_CORNER;
+const BANNER_SLOT = process.env.NEXT_PUBLIC_ADSENSE_SLOT_HOME_BANNER;
 
 /**
  * Where the home page ad sits for a viewport this wide: a 300×250 box in the
  * top-right corner on desktop, or a 320×50 banner centred at the top on
  * phones and tablets. Includes the label. The bubble field keeps clear of it.
+ * Null when that place has no ad unit yet.
  */
-export function homeAdRect(vw: number): ScreenRect {
+export function homeAdRect(vw: number): ScreenRect | null {
+  if (!hasAd(vw >= CORNER_MIN_WIDTH ? CORNER_SLOT : BANNER_SLOT)) return null;
   if (vw >= CORNER_MIN_WIDTH) {
     return { x: vw - EDGE - 300, y: EDGE, w: 300, h: 250 + LABEL_H };
   }
@@ -48,6 +50,7 @@ export default function HomeAd() {
   if (!vw) return null;
   const corner = vw >= CORNER_MIN_WIDTH;
   const r = homeAdRect(vw);
+  if (!r) return null;
 
   return (
     <aside
@@ -62,7 +65,6 @@ export default function HomeAd() {
         width={r.w}
         height={r.h - LABEL_H}
         format=""
-        placeholderLabel={corner ? "300 × 250" : "320 × 50"}
       />
       <p className="home-ad-label">Advertisement</p>
     </aside>

@@ -14,8 +14,6 @@ export interface CategoryMeta {
   label: string;
   icon: string;
   description: string[];
-  playCount: string;
-  gameTypes: string;
   subSections: SubSection[];
 }
 
@@ -28,8 +26,6 @@ export const CATEGORY_METAS: CategoryMeta[] = [
       "Puzzle games challenge your problem-solving skills. In these logic-based games, each challenge has one right answer — your job is to find it.",
       "Some challenge you to clear objects on a board before it fills up. Others give you a fixed set of rules or clues and ask you to work through them step by step until only one answer fits.",
     ],
-    playCount: "250+",
-    gameTypes: "block games, jigsaws, number puzzles and word games",
     subSections: [
       {
         title: "Relaxing puzzle games",
@@ -59,8 +55,6 @@ export const CATEGORY_METAS: CategoryMeta[] = [
       "Action games put your reflexes to the test. You'll face fast enemies, tight timing windows, and situations where a single mistake ends your run.",
       "Whether you're fighting waves of enemies or surviving a single dangerous gauntlet, action games reward quick thinking and muscle memory built through practice.",
     ],
-    playCount: "200+",
-    gameTypes: "beat-em-ups, platformers, reflex games and combat games",
     subSections: [
       {
         title: "Fast-paced action games",
@@ -90,8 +84,6 @@ export const CATEGORY_METAS: CategoryMeta[] = [
       "Racing games put you behind the wheel and challenge you to cross the finish line first. Some require precise control, others just demand raw speed and nerve.",
       "From drifting on a closed circuit to surviving traffic on a highway, there's a racing game for every type of driver — from complete beginner to seasoned competitor.",
     ],
-    playCount: "160+",
-    gameTypes: "car games, bike games, drift games and stunt games",
     subSections: [
       {
         title: "Easy racing games",
@@ -121,8 +113,6 @@ export const CATEGORY_METAS: CategoryMeta[] = [
       "Shooting games test your aim, reaction speed and ability to stay calm under pressure. Line up your shot, pull the trigger, and take down the target before it takes you down first.",
       "Some focus on precision sniping where one bullet decides the outcome. Others drop you into chaotic arenas where rapid fire and smart movement keep you alive.",
     ],
-    playCount: "110+",
-    gameTypes: "sniper games, arena shooters, zombie shooters and archery games",
     subSections: [
       {
         title: "Precision shooting games",
@@ -150,8 +140,6 @@ export const CATEGORY_METAS: CategoryMeta[] = [
       "Adventure games take you to new worlds and let you explore at your own pace. Whether you're surviving in the wild, building a base or running from danger, every session tells a different story.",
       "The best adventure games mix exploration, light puzzle solving and just enough action to keep things exciting from start to finish.",
     ],
-    playCount: "150+",
-    gameTypes: "exploration games, survival games, runner games and sandbox games",
     subSections: [
       {
         title: "Exploration adventure games",
@@ -179,8 +167,6 @@ export const CATEGORY_METAS: CategoryMeta[] = [
       "Sports games bring the thrill of competition straight to your browser. Step onto the court, pitch or field and prove you have what it takes to win.",
       "From one-on-one basketball duels to full football matches, sports games capture the best moments of real sport — without leaving your seat.",
     ],
-    playCount: "150+",
-    gameTypes: "football games, basketball games, baseball games and athletics games",
     subSections: [
       {
         title: "Quick sports games",
@@ -208,8 +194,6 @@ export const CATEGORY_METAS: CategoryMeta[] = [
       "Arcade games capture the spirit of classic coin-op gaming — simple to learn, hard to master, and endlessly replayable. Every session, you push for a higher score.",
       "Tap, swipe or press to react to an endless stream of obstacles. The controls are minimal but the challenge grows surprisingly fast.",
     ],
-    playCount: "180+",
-    gameTypes: "endless runners, classic games, high-score chasers and tap games",
     subSections: [
       {
         title: "Classic arcade games",
@@ -239,8 +223,6 @@ export const CATEGORY_METAS: CategoryMeta[] = [
       "Strategy games reward careful planning and smart decision-making over quick reflexes. Every move you make shapes the outcome — think before you act.",
       "From managing a defence line to outsmarting an opponent on the chess board, strategy games test how well you can read a situation and react ahead of time.",
     ],
-    playCount: "120+",
-    gameTypes: "tower defence games, chess, card games and turn-based games",
     subSections: [
       {
         title: "Turn-based strategy games",

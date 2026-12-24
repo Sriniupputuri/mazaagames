@@ -5,7 +5,7 @@ import { DEVELOPER_URL } from "@mazaa/shared/lib/urls";
 import { useRouter } from "next/navigation";
 import { api } from "@mazaa/shared/lib/api";
 import {
-  BLOG_TEXT, CAREERS_TEXT, CONTACT_CARDS, CONTACT_EMAIL, DEV_REQUIREMENTS, DEV_STEPS,
+  CAREERS_TEXT, CONTACT_CARDS, CONTACT_EMAIL, DEV_REQUIREMENTS, DEV_STEPS,
   PRIVACY_SECTIONS, SOCIALS, TERMS_SECTIONS, type Section,
 } from "@/components/siteContent";
 
@@ -61,7 +61,7 @@ function LegalPanel({ title, sections, href }: { title: string; sections: Sectio
 export const TermsPanel = () => <LegalPanel title="Terms of Service" sections={TERMS_SECTIONS} href="/terms" />;
 export const PrivacyPanel = () => <LegalPanel title="Privacy Policy" sections={PRIVACY_SECTIONS} href="/privacy" />;
 
-/** Careers and Blog: one short message. */
+/** Careers: one short message. */
 function NotePanel({ kicker, title, text, subject, href }: { kicker: string; title: string; text: string; subject: string; href: string }) {
   return (
     <div className="space-y-4">
@@ -79,9 +79,6 @@ function NotePanel({ kicker, title, text, subject, href }: { kicker: string; tit
 
 export const CareersPanel = () => (
   <NotePanel kicker="Careers" title="Join our team" text={CAREERS_TEXT} subject="Careers at Mazaa Games" href="/careers" />
-);
-export const BlogPanel = () => (
-  <NotePanel kicker="Blog" title="Coming soon" text={BLOG_TEXT} subject="Blog updates" href="/blog" />
 );
 
 export function DevelopersPanel() {
@@ -142,7 +139,7 @@ export function ContactPanel() {
           </a>
         ))}
       </div>
-      <div className="flex items-center justify-center gap-3">
+      <div className={`flex items-center justify-center gap-3 ${SOCIALS.length ? "" : "hidden"}`}>
         <span className="text-xs font-bold" style={{ color: SOFT }}>Follow us</span>
         {SOCIALS.map(({ label, href, path }) => (
           <a

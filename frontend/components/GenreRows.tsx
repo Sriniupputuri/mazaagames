@@ -34,6 +34,10 @@ export function matches(filter: CategoryFilter, game: Game): boolean {
   return game.title.toLowerCase().includes(value) || (game.tags ?? []).some((t) => t.toLowerCase().includes(value));
 }
 
+/** The genres that have games ("All Games" always stays), so visitors never open an empty one. */
+export const withGames = (items: CategoryItem[], games: Game[]) =>
+  items.filter(({ filter }) => !filter || games.some((g) => matches(filter, g)));
+
 /** The genres that have games, each with its games, most played first. */
 export function genresWithGames(items: CategoryItem[], games: Game[]) {
   const seen = new Set<string>();

@@ -9,7 +9,8 @@ import RotaryDial, { type DialItem } from "@/components/RotaryDial";
 import DialPopup from "@/components/DialPopup";
 import ProfilePanel from "@/components/ProfilePanel";
 import AboutPanel from "@/components/AboutPanel";
-import { BlogPanel, CareersPanel, ContactPanel, DevelopersPanel, PrivacyPanel, TermsPanel } from "@/components/DialPanels";
+import { CareersPanel, ContactPanel, DevelopersPanel, PrivacyPanel, TermsPanel } from "@/components/DialPanels";
+import { withGames } from "@/components/GenreRows";
 import { FALLBACK_CATEGORIES, toItem, type CategoryFilter, type CategoryItem } from "@/components/CategorySection";
 
 /*
@@ -74,11 +75,6 @@ const MailIcon = () => (
   </svg>
 );
 
-const BlogIcon = () => (
-  <svg className="w-[34%] h-[34%]" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
-    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 4h11l3 3v13H5zM8 9h8M8 13h8M8 17h5" />
-  </svg>
-);
 const BriefcaseIcon = () => (
   <svg className="w-[34%] h-[34%]" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
     <rect x="3" y="7" width="18" height="13" rx="2" strokeWidth={2} />
@@ -115,7 +111,6 @@ const PANELS = {
   terms: { title: "Terms of Service", Panel: TermsPanel },
   privacy: { title: "Privacy Policy", Panel: PrivacyPanel },
   careers: { title: "Careers", Panel: CareersPanel },
-  blog: { title: "Blog", Panel: BlogPanel },
   devs: { title: "For developers", Panel: DevelopersPanel },
 } as const;
 type PopupKey = "profile" | keyof typeof PANELS;
@@ -130,7 +125,6 @@ const SLOTS: Slot[] = [
   { key: "terms", label: "Terms", Icon: TermsIcon },
   { key: "privacy", label: "Privacy", Icon: ShieldIcon },
   { key: "careers", label: "Careers", Icon: BriefcaseIcon },
-  { key: "blog", label: "Blog", Icon: BlogIcon },
   { key: "about", label: "About", Icon: InfoIcon },
   { key: "devs", label: "Devs", Icon: CodeIcon },
   { key: "profile", label: "Profile", Icon: UserIcon },
@@ -152,10 +146,10 @@ export default function BubbleActions({ counterR, halo, fieldWidth, onSearch, on
   }, [open]);
 
   // Genres come from the admin's Categories; the built-in list stands in until there are some.
+  // Only genres that have games.
   useEffect(() => {
-    api
-      .getCategories()
-      .then((cats) => cats.length && setGenres(dedupe(cats.map(toItem))))
+    Promise.all([api.getCategories().catch(() => []), api.getGames()])
+      .then(([cats, games]) => setGenres(dedupe(withGames(cats.length ? cats.map(toItem) : FALLBACK_CATEGORIES, games))))
       .catch(() => {});
   }, []);
 

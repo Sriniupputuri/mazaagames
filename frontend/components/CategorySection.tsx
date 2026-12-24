@@ -150,6 +150,8 @@ export function useCategories(initial?: Category[] | null) {
 }
 
 export default function CategorySection({ featured, regular, onSelect, activeLabel = "" }: Props) {
+  if (featured.length + regular.length === 0) return null;
+
   return (
     <section className="w-full px-4 md:px-6 lg:px-8 py-8">
       <div className="space-y-6">

@@ -2,11 +2,13 @@ import Link from "next/link";
 import { Icon } from "@iconify/react";
 import { CategoryMeta } from "@mazaa/shared/data/categoryContent";
 import { Game } from "@mazaa/shared/types";
+import { matches } from "./GenreRows";
+import type { CategoryFilter } from "./CategorySection";
 
 interface Props {
   activeMeta?: CategoryMeta;
-  topGames?: Game[];
-  allGames?: Game[];
+  /** All games */
+  games?: Game[];
 }
 
 /* ─── shared primitives ─── */
@@ -58,29 +60,47 @@ function ModeCard({
   );
 }
 
-/* ─── mode tile data for generic view — counts computed live from real games ─── */
+/* ─── mode tiles for the generic view: each opens its genre; those without games are left out ─── */
 
-const PLAY_MODES = [
-  { icon: "fluent-emoji:people-hugging",      heading: "2 Player Games",     category: "Sports", desc: "Play side by side with a friend. No waiting, no matchmaking.", href: "/?category=Sports" },
-  { icon: "fluent-emoji:trophy",              heading: "IO Games",            category: "Action", desc: "Compete online. Start small, grow stronger, outlast everyone else.", href: "/?category=Action" },
-  { icon: "fluent-emoji:video-game",          heading: "Multiplayer Games",   category: "Action", desc: "Play with more than 2 players or against people around the world.", href: "/?category=Action" },
+interface Mode { icon: string; heading: string; filter: CategoryFilter; desc: string }
+
+const PLAY_MODES: Mode[] = [
+  { icon: "fluent-emoji:people-hugging",      heading: "2 Player Games",     filter: { type: "tag", value: "1v1" }, desc: "Play side by side with a friend. No waiting, no matchmaking." },
+  { icon: "fluent-emoji:trophy",              heading: "IO Games",           filter: { type: "tag", value: ".io" }, desc: "Compete online. Start small, grow stronger, outlast everyone else." },
+  { icon: "fluent-emoji:video-game",          heading: "Multiplayer Games",  filter: { type: "tag", value: "multiplayer" }, desc: "Play with more than 2 players or against people around the world." },
 ];
 
-const CHALLENGE_MODES = [
-  { icon: "fluent-emoji:racing-car",          heading: "Car Games",           category: "Racing", desc: "Drift, race, or stay on track when things get messy.", href: "/?category=Racing" },
-  { icon: "fluent-emoji:pistol",              heading: "Shooting Games",      category: "Shooting", desc: "Aim fast and survive long enough to win the round.", href: "/?category=Shooting" },
-  { icon: "fluent-emoji:soccer-ball",         heading: "Sports Games",        category: "Sports", desc: "Basketball, soccer, football — every pass and tackle matters.", href: "/?category=Sports" },
-  { icon: "fluent-emoji:puzzle-piece",        heading: "Puzzle Games",        category: "Puzzle", desc: "Think before you move. Notice the pattern, use it to win.", href: "/?category=Puzzle" },
+const CHALLENGE_MODES: Mode[] = [
+  { icon: "fluent-emoji:racing-car",          heading: "Car Games",          filter: { type: "category", value: "Racing" }, desc: "Drift, race, or stay on track when things get messy." },
+  { icon: "fluent-emoji:pistol",              heading: "Shooting Games",     filter: { type: "category", value: "Shooting" }, desc: "Aim fast and survive long enough to win the round." },
+  { icon: "fluent-emoji:soccer-ball",         heading: "Sports Games",       filter: { type: "category", value: "Sports" }, desc: "Basketball, soccer, football — every pass and tackle matters." },
+  { icon: "fluent-emoji:puzzle-piece",        heading: "Puzzle Games",       filter: { type: "category", value: "Puzzle" }, desc: "Think before you move. Notice the pattern, use it to win." },
 ];
 
-const RELAX_MODES = [
-  { icon: "fluent-emoji:dress",               heading: "Dress Up Games",      category: undefined, desc: "Create outfits and switch styles until you find a look you love.", href: "/" },
-  { icon: "fluent-emoji:pencil",              heading: "Drawing Games",       category: undefined, desc: "Sketch, color, and unwind at your own pace.", href: "/" },
-  { icon: "fluent-emoji:pizza",               heading: "Cooking Games",       category: undefined, desc: "Run a busy restaurant or cook without any pressure.", href: "/" },
+const RELAX_MODES: Mode[] = [
+  { icon: "fluent-emoji:dress",               heading: "Dress Up Games",     filter: { type: "tag", value: "dress" }, desc: "Create outfits and switch styles until you find a look you love." },
+  { icon: "fluent-emoji:pencil",              heading: "Drawing Games",      filter: { type: "tag", value: "drawing" }, desc: "Sketch, color, and unwind at your own pace." },
+  { icon: "fluent-emoji:pizza",               heading: "Cooking Games",      filter: { type: "tag", value: "cooking" }, desc: "Run a busy restaurant or cook without any pressure." },
 ];
 
-function countForCategory(games: Game[], category?: string): number {
-  return category ? games.filter((g) => g.category === category).length : games.length;
+/** The tiles that have games, ready for ModeCard. */
+function modeCards(modes: Mode[], games: Game[]) {
+  return modes.flatMap(({ filter, ...m }) => {
+    const count = games.filter((g) => matches(filter, g)).length;
+    const href = `/?${new URLSearchParams({ [filter.type]: filter.value, label: m.heading })}`;
+    return count ? [{ ...m, href, sub: formatGameCount(count) }] : [];
+  });
+}
+
+/** A game's score, once it has one. */
+function Score({ game }: { game: Game }) {
+  if (!(game.rating > 0)) return null;
+  return (
+    <span className="flex items-center gap-1 text-sm font-bold" style={{ color: "#fbbf24" }}>
+      <Icon icon="fluent-emoji:star" width="1rem" height="1rem" aria-hidden />
+      {game.rating.toFixed(1)}
+    </span>
+  );
 }
 
 function formatGameCount(n: number): string {
@@ -94,8 +114,14 @@ function truncate(s: string, max: number): string {
 
 /* ─── Category-specific view ─── */
 
-function CategoryView({ meta, topGames }: { meta: CategoryMeta; topGames: Game[] }) {
-  const sorted = [...topGames].sort((a, b) => b.rating - a.rating).slice(0, 5);
+function CategoryView({ meta, games }: { meta: CategoryMeta; games: Game[] }) {
+  const own = games.filter((g) => g.category === meta.category);
+  const sorted = [...own].sort((a, b) => (b.plays ?? 0) - (a.plays ?? 0)).slice(0, 5);
+  // Recommendations: only games that are on the site
+  const byTitle = new Map(games.map((g) => [g.title.toLowerCase(), g]));
+  const subSections = meta.subSections
+    .map((sub) => ({ ...sub, games: sub.games.filter((e) => byTitle.has(e.title.toLowerCase())) }))
+    .filter((sub) => sub.games.length > 0);
 
   return (
     <div className="space-y-14">
@@ -117,13 +143,15 @@ function CategoryView({ meta, topGames }: { meta: CategoryMeta; topGames: Game[]
             </p>
           ))}
 
-          <p className="text-sm leading-relaxed font-semibold" style={{ color: "rgba(255,255,255,0.6)" }}>
-            Play{" "}
-            <span className="font-extrabold" style={{ color: "#ff9800" }}>
-              {meta.playCount} free {meta.label.toLowerCase()}
-            </span>{" "}
-            on Mazaa Games with types like {meta.gameTypes}. Just don&apos;t be surprised when &ldquo;one more game&rdquo; turns into ten!
-          </p>
+          {own.length > 0 && (
+            <p className="text-sm leading-relaxed font-semibold" style={{ color: "rgba(255,255,255,0.6)" }}>
+              Play{" "}
+              <span className="font-extrabold" style={{ color: "#ff9800" }}>
+                {own.length} free {own.length === 1 ? meta.label.toLowerCase().replace(/s$/, "") : meta.label.toLowerCase()}
+              </span>{" "}
+              on Mazaa Games. Just don&apos;t be surprised when &ldquo;one more game&rdquo; turns into ten!
+            </p>
+          )}
         </div>
 
         {/* Big icon */}
@@ -139,7 +167,7 @@ function CategoryView({ meta, topGames }: { meta: CategoryMeta; topGames: Game[]
             Most popular {meta.label.toLowerCase()} on Mazaa Games
           </h2>
           <p className="text-sm mb-5" style={{ color: "rgba(255,255,255,0.45)" }}>
-            Here are the <strong style={{ color: "#fff7ed" }}>{sorted.length} most popular {meta.label.toLowerCase()}</strong> right now.
+            The most played right now.
           </p>
           <ul className="space-y-2">
             {sorted.map((g) => (
@@ -152,10 +180,7 @@ function CategoryView({ meta, topGames }: { meta: CategoryMeta; topGames: Game[]
                 >
                   {g.title}
                 </Link>
-                <span className="text-sm" style={{ color: "rgba(255,255,255,0.45)" }}>
-                  - {g.rating.toFixed(1)}
-                </span>
-                <Icon icon="fluent-emoji:star" width="0.875rem" height="0.875rem" />
+                <Score game={g} />
               </li>
             ))}
           </ul>
@@ -163,7 +188,7 @@ function CategoryView({ meta, topGames }: { meta: CategoryMeta; topGames: Game[]
       )}
 
       {/* Sub-sections */}
-      {meta.subSections.map((sub) => (
+      {subSections.map((sub) => (
         <div key={sub.title}>
           <h2 className="text-xl font-extrabold mb-2" style={{ color: "#fff7ed" }}>
             {sub.title}
@@ -195,9 +220,13 @@ function CategoryView({ meta, topGames }: { meta: CategoryMeta; topGames: Game[]
                   background: i % 2 === 0 ? "rgba(255,255,255,0.02)" : "transparent",
                 }}
               >
-                <span className="text-sm font-bold" style={{ color: "#ffa726" }}>
+                <Link
+                  href={`/games/${byTitle.get(entry.title.toLowerCase())!.slug}`}
+                  className="text-sm font-bold hover:underline"
+                  style={{ color: "#ffa726" }}
+                >
                   {entry.title}
-                </span>
+                </Link>
                 <span className="text-sm leading-relaxed" style={{ color: "rgba(255,255,255,0.5)" }}>
                   {entry.reason}
                 </span>
@@ -214,9 +243,12 @@ function CategoryView({ meta, topGames }: { meta: CategoryMeta; topGames: Game[]
 
 function GenericView({ games }: { games: Game[] }) {
   const trending = [...games]
-    .sort((a, b) => (b.plays ?? 0) - (a.plays ?? 0) || b.rating - a.rating)
+    .sort((a, b) => (b.plays ?? 0) - (a.plays ?? 0))
     .slice(0, 5);
-  const exclusives = games.filter((g) => g.featured).slice(0, 5);
+  const picks = games.filter((g) => g.featured).slice(0, 5);
+  const playModes = modeCards(PLAY_MODES, games);
+  const challengeModes = modeCards(CHALLENGE_MODES, games);
+  const relaxModes = modeCards(RELAX_MODES, games);
 
   return (
     <div className="space-y-16">
@@ -227,7 +259,7 @@ function GenericView({ games }: { games: Game[] }) {
             <SectionHeading>Top free games</SectionHeading>
           </div>
           <p className="text-sm mb-6" style={{ color: "rgba(255,255,255,0.45)" }}>
-            The 5 top trending games right now, based on live play stats.
+            The most played games on Mazaa Games right now.
           </p>
           {trending.length > 0 ? (
             <ol className="space-y-3">
@@ -246,10 +278,7 @@ function GenericView({ games }: { games: Game[] }) {
                   <Link href={`/games/${g.slug}`} className="flex-1 font-semibold text-sm hover:underline" style={{ color: "#fff7ed" }}>
                     {g.title}
                   </Link>
-                  <div className="flex items-center gap-1">
-                    <Icon icon="fluent-emoji:star" width="1rem" height="1rem" />
-                    <span className="text-sm font-bold" style={{ color: "#fbbf24" }}>{g.rating.toFixed(1)}</span>
-                  </div>
+                  <Score game={g} />
                 </li>
               ))}
             </ol>
@@ -258,17 +287,17 @@ function GenericView({ games }: { games: Game[] }) {
           )}
         </div>
 
-        <div>
-          <div className="flex items-center gap-3 mb-2">
-            <Icon icon="fluent-emoji:joystick" width="2rem" height="2rem" />
-            <SectionHeading>Exclusive games</SectionHeading>
-          </div>
-          <p className="text-sm mb-6" style={{ color: "rgba(255,255,255,0.45)" }}>
-            Original browser games you won&apos;t find anywhere else.
-          </p>
-          {exclusives.length > 0 ? (
+        {picks.length > 0 && (
+          <div>
+            <div className="flex items-center gap-3 mb-2">
+              <Icon icon="fluent-emoji:joystick" width="2rem" height="2rem" />
+              <SectionHeading>Featured games</SectionHeading>
+            </div>
+            <p className="text-sm mb-6" style={{ color: "rgba(255,255,255,0.45)" }}>
+              Games picked by the Mazaa Games team.
+            </p>
             <ul className="space-y-4">
-              {exclusives.map((g) => (
+              {picks.map((g) => (
                 <li key={g.slug}>
                   <Link href={`/games/${g.slug}`} className="font-bold text-sm mb-0.5 hover:underline inline-block" style={{ color: "#ffa726" }}>
                     {g.title}:
@@ -277,68 +306,64 @@ function GenericView({ games }: { games: Game[] }) {
                 </li>
               ))}
             </ul>
-          ) : (
-            <p className="text-sm" style={{ color: "rgba(255,255,255,0.4)" }}>
-              No games marked as Featured yet — toggle &ldquo;Featured&rdquo; on a game in the admin panel to showcase it here.
-            </p>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
-      <div>
-        <div className="mb-2"><OrangeLabel>Multiplayer</OrangeLabel></div>
-        <div className="flex items-center gap-3 mb-3">
-          <Icon icon="fluent-emoji:busts-in-silhouette" width="2.25rem" height="2.25rem" />
-          <SectionHeading>Play with friends and others</SectionHeading>
+      {playModes.length > 0 && (
+        <div>
+          <div className="mb-2"><OrangeLabel>Multiplayer</OrangeLabel></div>
+          <div className="flex items-center gap-3 mb-3">
+            <Icon icon="fluent-emoji:busts-in-silhouette" width="2.25rem" height="2.25rem" />
+            <SectionHeading>Play with friends and others</SectionHeading>
+          </div>
+          <p className="text-sm mb-8 max-w-2xl" style={{ color: "rgba(255,255,255,0.45)" }}>
+            Grab a friend, set up a private room, or compete against players from around the world!
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            {playModes.map((m) => <ModeCard key={m.heading} {...m} />)}
+          </div>
         </div>
-        <p className="text-sm mb-8 max-w-2xl" style={{ color: "rgba(255,255,255,0.45)" }}>
-          Grab a friend, set up a private room, or compete against players from around the world!
-        </p>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          {PLAY_MODES.map((m) => (
-            <ModeCard key={m.heading} icon={m.icon} heading={m.heading} desc={m.desc} href={m.href} sub={formatGameCount(countForCategory(games, m.category))} />
-          ))}
-        </div>
-      </div>
+      )}
 
-      <div>
-        <div className="mb-2"><OrangeLabel>Skill</OrangeLabel></div>
-        <div className="flex items-center gap-3 mb-3">
-          <Icon icon="fluent-emoji:flexed-biceps" width="2.25rem" height="2.25rem" />
-          <SectionHeading>Challenge yourself</SectionHeading>
+      {challengeModes.length > 0 && (
+        <div>
+          <div className="mb-2"><OrangeLabel>Skill</OrangeLabel></div>
+          <div className="flex items-center gap-3 mb-3">
+            <Icon icon="fluent-emoji:flexed-biceps" width="2.25rem" height="2.25rem" />
+            <SectionHeading>Challenge yourself</SectionHeading>
+          </div>
+          <p className="text-sm mb-8 max-w-2xl" style={{ color: "rgba(255,255,255,0.45)" }}>
+            Do you have what it takes? These games will test your driving, shooting skills and much more.
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {challengeModes.map((m) => <ModeCard key={m.heading} {...m} />)}
+          </div>
         </div>
-        <p className="text-sm mb-8 max-w-2xl" style={{ color: "rgba(255,255,255,0.45)" }}>
-          Do you have what it takes? These games will test your driving, shooting skills and much more.
-        </p>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {CHALLENGE_MODES.map((m) => (
-            <ModeCard key={m.heading} icon={m.icon} heading={m.heading} desc={m.desc} href={m.href} sub={formatGameCount(countForCategory(games, m.category))} />
-          ))}
-        </div>
-      </div>
+      )}
 
-      <div>
-        <div className="mb-2"><OrangeLabel>Chill</OrangeLabel></div>
-        <div className="flex items-center gap-3 mb-3">
-          <Icon icon="fluent-emoji:couch-and-lamp" width="2.25rem" height="2.25rem" />
-          <SectionHeading>Games to relax</SectionHeading>
+      {relaxModes.length > 0 && (
+        <div>
+          <div className="mb-2"><OrangeLabel>Chill</OrangeLabel></div>
+          <div className="flex items-center gap-3 mb-3">
+            <Icon icon="fluent-emoji:couch-and-lamp" width="2.25rem" height="2.25rem" />
+            <SectionHeading>Games to relax</SectionHeading>
+          </div>
+          <p className="text-sm mb-8 max-w-2xl" style={{ color: "rgba(255,255,255,0.45)" }}>
+            No timer, no competition — just games where you can let your creativity flourish.
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            {relaxModes.map((m) => <ModeCard key={m.heading} {...m} />)}
+          </div>
         </div>
-        <p className="text-sm mb-8 max-w-2xl" style={{ color: "rgba(255,255,255,0.45)" }}>
-          No timer, no competition — just games where you can let your creativity flourish.
-        </p>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          {RELAX_MODES.map((m) => (
-            <ModeCard key={m.heading} icon={m.icon} heading={m.heading} desc={m.desc} href={m.href} sub={formatGameCount(countForCategory(games, m.category))} />
-          ))}
-        </div>
-      </div>
+      )}
     </div>
   );
 }
 
 /* ─── Root export ─── */
 
-export default function AboutSection({ activeMeta, topGames = [], allGames = [] }: Props) {
+export default function AboutSection({ activeMeta, games = [] }: Props) {
   return (
     <section className="w-full px-4 md:px-6 lg:px-8 py-6">
       <div
@@ -349,9 +374,9 @@ export default function AboutSection({ activeMeta, topGames = [], allGames = [] 
         }}
       >
         {activeMeta ? (
-          <CategoryView meta={activeMeta} topGames={topGames} />
+          <CategoryView meta={activeMeta} games={games} />
         ) : (
-          <GenericView games={allGames} />
+          <GenericView games={games} />
         )}
 
         {/* What is Mazaa Games — always visible */}
@@ -374,9 +399,7 @@ export default function AboutSection({ activeMeta, topGames = [], allGames = [] 
               Mazaa Games is a platform where you can play free online games instantly in your browser. No installs, no downloads — just click and play on any device.
             </p>
             <p className="text-sm leading-relaxed" style={{ color: "rgba(255,255,255,0.55)" }}>
-              Every game is tested and chosen to make sure it&apos;s worth your time. Each month, over{" "}
-              <span style={{ color: "#ff9800" }} className="font-bold">100 million players</span>{" "}
-              join to play, share, and find fun games on the web.
+              Every game is tested and chosen to make sure it&apos;s worth your time.
             </p>
           </div>
           <div className="mt-6">
